@@ -18,25 +18,33 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-100 bg-brand-50/50 px-6 py-12 text-center',
+        'paper-texture',
+        'flex flex-col items-center justify-center',
+        'rounded-lg border border-[#E1F0C8]',
+        'bg-[#F7F7EF] px-6 py-14 text-center',
+        'shadow-sm',
         className,
       )}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-xl text-brand-700">
-        ✦
-      </div>
+      <span className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#1689F8]">
+        YOUR NEXT ADVENTURE
+      </span>
 
-      <h3 className="text-lg font-semibold text-brand-700">
+      <h3 className="text-3xl font-normal text-[#52745B]">
         {title}
       </h3>
 
       {description && (
-        <p className="mt-2 max-w-sm text-sm text-gray-500">
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-[#555B50]">
           {description}
         </p>
       )}
 
-      {action && <div className="mt-5">{action}</div>}
+      {action && (
+        <div className="mt-6">
+          {action}
+        </div>
+      )}
     </div>
   )
 }

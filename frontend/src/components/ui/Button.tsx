@@ -1,4 +1,3 @@
-
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 import {
@@ -21,14 +20,18 @@ export default function Button({
   className,
   children,
   type = 'button',
+  onClick,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
-      className={cn(buttonStyles(variant, size), className)}
-      disabled={disabled || loading}
+      className={cn(buttonStyles(variant, size), loading && 'cursor-wait', className)}
+      // Only truly disabled buttons get the grey look.
+      // Loading keeps its colour and just ignores clicks.
+      disabled={disabled}
       aria-busy={loading || undefined}
+      onClick={loading ? undefined : onClick}
       {...props}
     >
       {loading && (
@@ -37,7 +40,6 @@ export default function Button({
           aria-hidden="true"
         />
       )}
-
       {children}
     </button>
   )

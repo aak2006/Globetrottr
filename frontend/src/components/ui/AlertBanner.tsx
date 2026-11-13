@@ -1,4 +1,3 @@
-
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
@@ -9,11 +8,27 @@ interface AlertBannerProps extends HTMLAttributes<HTMLDivElement> {
   title?: string
 }
 
-const alertStyles: Record<AlertVariant, string> = {
-  success: 'border-green-500 bg-green-50 text-green-700',
-  info: 'border-brand-500 bg-brand-50 text-brand-700',
-  warning: 'border-orange-500 bg-orange-50 text-amber-900',
-  error: 'border-red-500 bg-red-50 text-red-700',
+const styles: Record<AlertVariant, { box: string; icon: string; path: string }> = {
+  success: {
+    box: 'border-sage bg-mint text-sage-dark',
+    icon: 'text-sage',
+    path: 'M5 13l4 4L19 7',
+  },
+  info: {
+    box: 'border-sky bg-white text-navy',
+    icon: 'text-sky',
+    path: 'M12 8h.01M11 12h1v5h1',
+  },
+  warning: {
+    box: 'border-sun-dark bg-sun/60 text-navy',
+    icon: 'text-navy',
+    path: 'M12 8v5m0 3h.01',
+  },
+  error: {
+    box: 'border-flame bg-flame/10 text-flame-dark',
+    icon: 'text-flame',
+    path: 'M6 6l12 12M18 6L6 18',
+  },
 }
 
 export default function AlertBanner({
@@ -23,20 +38,32 @@ export default function AlertBanner({
   className,
   ...props
 }: AlertBannerProps) {
+  const s = styles[variant]
   const isUrgent = variant === 'error' || variant === 'warning'
 
   return (
     <div
       role={isUrgent ? 'alert' : 'status'}
-      className={cn(
-        'w-full rounded-lg border-l-4 p-4',
-        alertStyles[variant],
-        className,
-      )}
+      className={cn('flex w-full gap-3 rounded-xl border-l-4 p-4', s.box, className)}
       {...props}
     >
-      {title && <p className="mb-1 font-semibold">{title}</p>}
-      <div className="text-sm">{children}</div>
+      <svg
+        className={cn('mt-0.5 h-6 w-6 shrink-0', s.icon)}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d={s.path} />
+      </svg>
+      <div>
+        {title && <p className="font-display text-xl leading-tight">{title}</p>}
+        <div className="text-sm">{children}</div>
+      </div>
     </div>
   )
 }
