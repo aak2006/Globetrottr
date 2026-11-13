@@ -15,6 +15,7 @@ import MotionSicknessMode from './pages/traveller/MotionSicknessMode'
 import RouteMap from './pages/traveller/RouteMap'
 import OfflineTravel from './pages/traveller/OfflineTravel'
 import GroupUpdates from './pages/traveller/GroupUpdates'
+import ComponentsShowcase from './pages/dev/ComponentsShowcase'
 
 export interface AppRoute {
   path: string
@@ -39,4 +40,5 @@ export const routes: AppRoute[] = [
   { path: '/traveller/route-map', label: 'Route Map', element: RouteMap },
   { path: '/traveller/offline', label: 'Offline Travel', element: OfflineTravel },
   { path: '/traveller/updates', label: 'Group Updates', element: GroupUpdates },
+  { path: '/dev/components', label: 'Component Showcase', element: ComponentsShowcase },
 ]
