@@ -1,4 +1,3 @@
-
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
@@ -20,22 +19,22 @@ export default function EmptyState({
       className={cn(
         'paper-texture',
         'flex flex-col items-center justify-center',
-        'rounded-lg border border-[#E1F0C8]',
-        'bg-[#F7F7EF] px-6 py-14 text-center',
+        'rounded-lg border border-mint',
+        'bg-cream px-6 py-14 text-center',
         'shadow-sm',
         className,
       )}
     >
-      <span className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#1689F8]">
+      <span className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-sky">
         YOUR NEXT ADVENTURE
       </span>
 
-      <h3 className="text-3xl font-normal text-[#52745B]">
+      <h3 className="text-3xl font-normal text-sage">
         {title}
       </h3>
 
       {description && (
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-[#555B50]">
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-ink/70">
           {description}
         </p>
       )}

@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react'
 import { cn } from '../../lib/cn'
 
@@ -59,7 +58,7 @@ export default function FileUpload({
           'rounded-lg border-2 border-dashed px-6 py-10 text-center',
           'transition-colors duration-200',
           isDragging
-            ? 'border-[#1689F8] bg-[#E1F0C8]'
+            ? 'border-sky bg-mint'
             : 'border-sage/60 bg-white',
           disabled && 'cursor-not-allowed opacity-50',
         )}
@@ -77,15 +76,15 @@ export default function FileUpload({
           }}
         />
 
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#E1F0C8] text-3xl text-[#52745B]">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-mint text-3xl text-sage">
           ↑
         </div>
 
-        <h3 className="text-xl font-normal text-[#52745B]">
+        <h3 className="text-xl font-normal text-sage">
           Drop your files here
         </h3>
 
-        <p className="mt-2 text-sm text-[#666B60]">
+        <p className="mt-2 text-sm text-ink/70">
           Or browse files from your device
         </p>
 
@@ -93,12 +92,12 @@ export default function FileUpload({
           type="button"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="mt-5 rounded-md bg-[#52745B] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#405E49] disabled:cursor-not-allowed"
+          className="mt-5 rounded-md bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed"
         >
           Browse files
         </button>
 
-        <p className="mt-4 text-xs text-[#777B72]">
+        <p className="mt-4 text-xs text-ink/60">
           Supported files: PDF, JSON, CSV and Word documents
         </p>
       </div>
@@ -114,15 +113,15 @@ export default function FileUpload({
               key={`${file.name}-${index}`}
               className="flex items-center gap-3 rounded-md border border-navy/10 bg-white p-3"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#E1F0C8] text-lg text-[#52745B]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-mint text-lg text-sage">
                 ↗
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#52745B]">
+                <p className="truncate text-sm font-medium text-sage">
                   {file.name}
                 </p>
-                <p className="text-xs text-[#777B72]">
+                <p className="text-xs text-ink/60">
                   {(file.size / 1024).toFixed(1)} KB
                 </p>
               </div>
@@ -131,7 +130,7 @@ export default function FileUpload({
                 type="button"
                 onClick={() => removeFile(index)}
                 aria-label={`Remove ${file.name}`}
-                className="rounded-md px-3 py-1 text-lg text-[#FF4B0B] hover:bg-[#FCE5DC]"
+                className="rounded-md px-3 py-1 text-lg text-flame hover:bg-flame/10"
               >
                 ×
               </button>

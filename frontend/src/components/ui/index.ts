@@ -12,5 +12,7 @@ export { default as Spinner } from './Spinner'
 export { default as EmptyState } from './EmptyState'
 export { default as Modal } from './Modal'
 export { default as FileUpload } from './FileUpload'
+export { default as ImageSlot } from './ImageSlot'
 
+export { buttonStyles } from './buttonStyles'
 export type { ButtonVariant, ButtonSize } from './buttonStyles'

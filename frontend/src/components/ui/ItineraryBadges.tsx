@@ -8,7 +8,7 @@ export type TripStatus = 'draft' | 'generated' | 'approved' | 'published'
 const itineraryStyles: Record<ItineraryType, string> = {
   relaxed: 'bg-mint text-sage-dark border-sage/40',
   balanced: 'bg-sun text-navy border-sun-dark',
-  adventure: 'bg-flame/10 text-flame-dark border-flame/40',
+  adventure: 'bg-coral/15 text-flame-dark border-coral/50',
 }
 
 export function ItineraryBadge({ type }: { type: ItineraryType }) {

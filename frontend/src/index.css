@@ -1,30 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  /* Roles */
-  --color-navy: #124076;        /* navbar, hero, headings, Published */
-  --color-navy-dark: #0d315e;
-  --color-sage: #52745B;        /* primary actions, Approved */
-  --color-sage-dark: #405E49;
-  --color-mint: #E1F0C8;        /* highlighted surfaces, Relaxed */
-  --color-sky: #1689F8;         /* links, focus rings, info */
-  --color-cream: #F7F7EF;       /* page background */
-  --color-sun: #F9E897;         /* secondary buttons, Balanced */
-  --color-sun-dark: #F0D96C;
-  --color-flame: #FF4B0B;       /* ONLY danger + offline alert */
-  --color-flame-dark: #C23A08;
-  --color-ink: #1f2a20;         /* body text */
+  /* Travel palette: ocean, lagoon, sand, sunshine, sunset.
+     Token names are unchanged, so every component picks up the new colours. */
+  --color-navy: #0B3954;        /* deep ocean: headings, navbar, deep surfaces */
+  --color-navy-dark: #072A3E;
+  --color-sage: #0F7C80;        /* lagoon teal: primary actions, Approved (legacy name) */
+  --color-sage-dark: #0B5E62;   /* primary hover */
+  --color-mint: #D6F0EC;        /* pale aqua: soft highlighted surfaces (legacy name) */
+  --color-sky: #1E9BD7;         /* open sky: links, focus rings, info */
+  --color-cream: #FBF7EF;       /* warm sand: page background */
+  --color-sun: #FFC95C;         /* golden sunshine: secondary buttons, highlights */
+  --color-sun-dark: #F2B134;
+  --color-coral: #FF7F5C;       /* sunset coral: adventure, warm glows */
+  --color-forest: #2E7D5B;      /* rainforest green: nature, success accents */
+  --color-dusk: #7B6FB5;        /* dusk purple: gradient accent */
+  --color-flame: #E8512F;       /* ONLY danger + offline alert */
+  --color-flame-dark: #B93A1E;
+  --color-ink: #12303F;         /* body text */
 
   /* Legacy aliases so existing components keep working */
   --color-brand-50: var(--color-cream);
   --color-brand-100: var(--color-mint);
   --color-brand-500: var(--color-navy);
   --color-brand-600: var(--color-navy-dark);
-  --color-brand-700: #092447;
+  --color-brand-700: #05202F;
 
-  --font-display: "Instrument Serif", Georgia, serif;
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
 @layer base {
@@ -36,7 +40,8 @@
   }
   h1, h2, h3 {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--color-navy);
   }
   button, input, textarea, select {
@@ -136,7 +141,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: #F7F7EF;
+  background-color: var(--color-cream);
 }
 
 .paper-texture::before {
@@ -153,11 +158,11 @@
       transparent 0%,
       rgba(255,255,255,0.85) 12%,
       transparent 20%,
-      rgba(82,116,91,0.10) 29%,
+      rgba(15,124,128,0.10) 29%,
       transparent 38%,
       rgba(255,255,255,0.75) 48%,
       transparent 57%,
-      rgba(82,116,91,0.09) 68%,
+      rgba(15,124,128,0.09) 68%,
       transparent 78%
     ),
 
@@ -166,7 +171,7 @@
       35deg,
       transparent 0px,
       transparent 17px,
-      rgba(82,116,91,0.09) 18px,
+      rgba(15,124,128,0.09) 18px,
       rgba(255,255,255,0.55) 20px,
       transparent 23px,
       transparent 38px
@@ -176,7 +181,7 @@
       145deg,
       transparent 0px,
       transparent 23px,
-      rgba(18,64,118,0.055) 24px,
+      rgba(11,57,84,0.055) 24px,
       rgba(255,255,255,0.65) 26px,
       transparent 29px,
       transparent 47px
@@ -190,7 +195,7 @@
     ),
     radial-gradient(
       ellipse at 80% 75%,
-      rgba(82,116,91,0.13),
+      rgba(15,124,128,0.13),
       transparent 42%
     );
 
@@ -202,3 +207,38 @@
   z-index: 1;
 }
 
+/* ------------------------------------------------------------------ */
+/* Glassmorphism                                                       */
+/* ------------------------------------------------------------------ */
+
+.glass {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 8px 32px rgba(7, 42, 62, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.10);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* Slow drifting colour blobs behind the glass */
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(30px, -24px, 0) scale(1.08); }
+}
+
+.drift { animation: drift 14s ease-in-out infinite; }
+.drift-slow { animation: drift 20s ease-in-out infinite reverse; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drift, .drift-slow { animation: none; }
+}
