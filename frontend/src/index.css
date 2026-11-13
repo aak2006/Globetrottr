@@ -1,0 +1,20 @@
+@import "tailwindcss"
+
+@theme {
+  --color-brand-50: #dce8f3;
+  --color-brand-100: #E8EEf5;
+  --color-brand-500: #124076;
+  --color-brand-600: #0D315E;
+  --color-brand-700: #092447;
+
+  --color-green-500: #7f9f80;
+  --color-green-600: #426b50;
+
+  --color-accent: #f9e897;
+  --color-orange: #ffc374;
+
+}
+
+body{
+  font-family: system-ui, -apple-system,'Segoe UI', Tahoma, Geneva, Verdana;
+}
