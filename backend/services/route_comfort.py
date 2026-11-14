@@ -1,6 +1,7 @@
 import copy
 import math
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -8,13 +9,17 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from dotenv import load_dotenv
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from ai.comfort.service import get_comfort_report
 from services.places import get_places_config, search_places
 from services.routing import (
     get_route_between_points,
     is_valid_coordinate,
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 load_dotenv(PROJECT_ROOT / "backend" / ".env")
 
@@ -608,6 +613,24 @@ def analyze_route_comfort(
         sensitivity=clean_sens,
     )
 
+    comfort_report = None
+    if len(pts) >= 3:
+        try:
+            comfort_points = [{"lat": float(lat), "lon": float(lon)} for lat, lon in pts]
+            comfort_report = get_comfort_report(comfort_points, sensitivity=clean_sens)
+        except ValueError:
+            comfort_report = None
+
+    report_fields = comfort_report or {
+        "risk_level": None,
+        "risk_score": None,
+        "route_distance_km": round(rt["distance_km"], 2),
+        "curvature_summary": None,
+        "traveller_sensitivity": clean_sens,
+        "comfort_suggestions": [],
+        "analysis_source": "rule_based_fallback",
+    }
+
     result = {
         "retrieved_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "cached": False,
@@ -625,6 +648,14 @@ def analyze_route_comfort(
         },
         "road_surface": surf,
         "motion_sickness": motion_comfort,
+        "comfort_report": comfort_report,
+        "risk_level": report_fields["risk_level"],
+        "risk_score": report_fields["risk_score"],
+        "route_distance_km": report_fields["route_distance_km"],
+        "curvature_summary": report_fields["curvature_summary"],
+        "traveller_sensitivity": report_fields["traveller_sensitivity"],
+        "comfort_suggestions": report_fields["comfort_suggestions"],
+        "analysis_source": report_fields["analysis_source"],
         "warnings": warnings,
         "notes": [
             "Bumpiness is never inferred from curvature or elevation.",

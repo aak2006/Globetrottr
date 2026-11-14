@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchTripSummaries } from '../mocks'
+import { tripsService } from '../services/tripsService'
 
 const KEY = 'globetrottr_current_trip'
 
@@ -23,7 +23,7 @@ export function useCurrentTrip() {
   const fromUrl = pathname.match(/^\/company\/trips\/([^/]+)\//)?.[1]
   const urlTripId = fromUrl && fromUrl !== 'new' ? decodeURIComponent(fromUrl) : null
 
-  const { data: summaries } = useQuery({ queryKey: ['trip-summaries'], queryFn: fetchTripSummaries })
+  const { data: summaries } = useQuery({ queryKey: ['trip-summaries'], queryFn: () => tripsService.fetchTripSummaries() })
 
   useEffect(() => {
     if (!urlTripId) return

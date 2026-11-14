@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Card, buttonStyles } from '../../components/ui'
-import { mockTravellerTrip } from '../../mocks/travellerOptionsMockData'
-import { initialDivergenceTrip } from '../../mocks/divergenceMockData'
+import { AlertBanner, Card, Spinner, buttonStyles } from '../../components/ui'
+import { routingService } from '../../services/routingService'
+import { travellerOptionsService } from '../../services/travellerOptionsService'
+import type { ItineraryOptionDetails, TravellerTripDetails } from '../../types/travellerOptions'
 
 function createPin(emoji: string, bg: string, label: string) {
   return L.divIcon({
@@ -25,54 +26,111 @@ function createPin(emoji: string, bg: string, label: string) {
   })
 }
 
-const WAYPOINTS = [
-  {
-    name: 'KDHP Tea Museum',
-    coords: [10.0905, 77.0628] as [number, number],
-    type: 'Cultural Landmark',
-    elevation: '1,530m',
-    icon: '🍵',
-    color: '#124076',
-  },
-  {
-    name: 'Mattupetty Dam Reservoir',
-    coords: [10.106, 77.123] as [number, number],
-    type: 'Lake & Boating',
-    elevation: '1,700m',
-    icon: '⛵',
-    color: '#52745B',
-  },
-  {
-    name: 'Echo Point Ridge',
-    coords: [10.1262, 77.1469] as [number, number],
-    type: 'Nature & Trekking',
-    elevation: '1,820m',
-    icon: '🧗',
-    color: '#0d315e',
-  },
-  {
-    name: 'Top Station Ridge Overlook',
-    coords: [10.0667, 77.2333] as [number, number],
-    type: 'Highest Viewpoint',
-    elevation: '2,200m',
-    icon: '☁️',
-    color: '#1689F8',
-  },
-  {
-    // Same place, name and coordinates as the shared divergence data
-    name: initialDivergenceTrip.reunion.reunion_point,
-    coords: [initialDivergenceTrip.reunion.lat, initialDivergenceTrip.reunion.lng] as [number, number],
-    type: 'Central Reunion Hub',
-    elevation: '1,500m',
-    icon: '📍',
-    color: '#FF4B0B', // flame = the group meeting point, same as the reunion alert
-  },
-]
+interface MapStop {
+  name: string
+  coords: [number, number]
+  type: string
+  elevation: string
+  icon: string
+  color: string
+}
 
 export default function RouteMap() {
-  const center: [number, number] = [10.0905, 77.09]
   const [map, setMap] = useState<L.Map | null>(null)
   const [activeStop, setActiveStop] = useState<string | null>(null)
+  const [trip, setTrip] = useState<TravellerTripDetails | null>(null)
+  const [stops, setStops] = useState<MapStop[]>([])
+  const [routeLine, setRouteLine] = useState<[number, number][]>([])
+  const [loading, setLoading] = useState(true)
+  const [routingError, setRoutingError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    async function loadRouteData() {
+      setLoading(true)
+      setRoutingError(null)
+      try {
+        const [tripDetails, options] = await Promise.all([
+          travellerOptionsService.getTripDetails(),
+          travellerOptionsService.getItineraryOptions(),
+        ])
+        if (!active) return
+        setTrip(tripDetails)
+
+        const selectedOption: ItineraryOptionDetails | undefined =
+          options.find((o) => o.style === 'balanced') ?? options[0]
+
+        if (!selectedOption) {
+          setStops([])
+          setRouteLine([])
+          setRoutingError('No itinerary options have been generated for this trip yet.')
+          return
+        }
+
+        const extractedStops: MapStop[] = []
+        for (const day of selectedOption.days) {
+          for (const act of day.activities) {
+            const lat = act.location?.latitude
+            const lon = act.location?.longitude
+            if (typeof lat === 'number' && typeof lon === 'number') {
+              extractedStops.push({
+                name: act.name,
+                coords: [lat, lon],
+                type: `Day ${day.day_number} · ${act.category}`,
+                elevation: act.location.name,
+                icon: act.is_fixed ? '📍' : '🗺️',
+                color: act.is_fixed ? '#FF4B0B' : '#124076',
+              })
+            }
+          }
+        }
+        setStops(extractedStops)
+
+        try {
+          const routing = await routingService.getOptionRouting(
+            tripDetails.trip_id,
+            selectedOption.option_id,
+          )
+          if (!active) return
+          const pts: [number, number][] = []
+          for (const day of routing.days) {
+            for (const leg of day.legs) {
+              if (leg.available && Array.isArray(leg.geometry)) {
+                for (const pt of leg.geometry) {
+                  pts.push([pt.lat, pt.lon])
+                }
+              }
+            }
+          }
+          setRouteLine(pts)
+          if (!routing.routing_available && pts.length === 0) {
+            setRoutingError('OSRM route geometry is unavailable for some legs; showing activity markers only.')
+          }
+        } catch (err) {
+          if (!active) return
+          setRouteLine([])
+          setRoutingError(
+            err instanceof Error
+              ? err.message
+              : 'Live route geometry could not be loaded from OSRM.',
+          )
+        }
+      } catch (err) {
+        if (!active) return
+        setRoutingError(
+          err instanceof Error ? err.message : 'Unable to load trip stops from backend.',
+        )
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void loadRouteData()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const center: [number, number] = stops[0]?.coords ?? [10.0889, 77.0595]
 
   const focusStop = (name: string, coords: [number, number]) => {
     setActiveStop(name)
@@ -85,9 +143,9 @@ export default function RouteMap() {
       {/* Header: same pattern as the company dashboard */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-sage">{mockTravellerTrip.destination}</p>
+          <p className="text-sm font-medium text-sage">{trip?.destination ?? 'Trip Route'}</p>
           <h1 className="text-4xl">Route map</h1>
-          <p className="mt-1 text-sm text-ink/70">Stops, viewpoints and the group meeting point.</p>
+          <p className="mt-1 text-sm text-ink/70">Stops, viewpoints and OSRM road paths.</p>
         </div>
         <div className="flex gap-2">
           <Link to="/traveller/timeline" className={buttonStyles('outline', 'sm')}>
@@ -99,38 +157,54 @@ export default function RouteMap() {
         </div>
       </header>
 
+      {routingError && (
+        <AlertBanner variant="warning" title="Route Geometry Notice">
+          {routingError}
+        </AlertBanner>
+      )}
+
       {/* Map Card */}
       {/* isolate + z-0: keeps Leaflet's high z-index layers inside the card, under the sticky navbar */}
       <Card id="route-map" padding="none" className="relative isolate z-0 overflow-hidden scroll-mt-24">
-        <div className="h-[420px] w-full">
-          <MapContainer ref={setMap} center={center} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            {WAYPOINTS.map((wp, idx) => (
-              <Marker key={idx} position={wp.coords} icon={createPin(wp.icon, wp.color, wp.name)}>
-                <Popup>
-                  <div className="p-1 text-xs">
-                    <p className="font-bold text-navy text-sm">{wp.name}</p>
-                    <p className="text-sage font-semibold">{wp.type}</p>
-                    <p className="text-ink/60 mt-0.5">Elevation: {wp.elevation}</p>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
-        </div>
+        {loading ? (
+          <div className="flex h-[420px] flex-col items-center justify-center">
+            <Spinner size="lg" />
+            <p className="mt-3 text-sm text-ink/60">Loading route map from backend...</p>
+          </div>
+        ) : (
+          <div className="h-[420px] w-full">
+            <MapContainer ref={setMap} center={center} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              {routeLine.length > 1 && (
+                <Polyline positions={routeLine} pathOptions={{ color: '#124076', weight: 4, opacity: 0.85 }} />
+              )}
+              {stops.map((wp, idx) => (
+                <Marker key={`${wp.name}-${idx}`} position={wp.coords} icon={createPin(wp.icon, wp.color, wp.name)}>
+                  <Popup>
+                    <div className="p-1 text-xs">
+                      <p className="font-bold text-navy text-sm">{wp.name}</p>
+                      <p className="text-sage font-semibold">{wp.type}</p>
+                      <p className="text-ink/60 mt-0.5">{wp.elevation}</p>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
+          </div>
+        )}
       </Card>
 
       {/* Stops: tap one to find it on the map */}
       <section aria-label="Stops" className="space-y-3">
         <h2 className="text-2xl">Stops</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {WAYPOINTS.map((wp) => {
+          {stops.map((wp, idx) => {
             const isActive = activeStop === wp.name
             return (
-              <li key={wp.name}>
+              <li key={`${wp.name}-${idx}`}>
                 <button
                   type="button"
                   onClick={() => focusStop(wp.name, wp.coords)}

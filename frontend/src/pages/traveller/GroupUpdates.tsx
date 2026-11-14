@@ -3,8 +3,7 @@ import { AlertBanner, Badge, Button, Spinner } from '../../components/ui'
 import { useNotificationPolling } from '../../hooks/useNotificationPolling'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useAuth } from '../../lib/authContext'
-import { munnarTrip } from '../../mocks/munnar'
-import { DEFAULT_TRAVELLER_ID, DEFAULT_TRIP_ID } from '../../mocks/notificationsMockData'
+import { getActiveTravellerId, getActiveTripId } from '../../lib/travellerSession'
 import { notificationService } from '../../services/notificationService'
 import type {
   NotificationCategory,
@@ -27,8 +26,8 @@ const POLL_INTERVAL_MS = 30_000
 export default function GroupUpdates() {
   const { user } = useAuth()
   const isOnline = useOnlineStatus()
-  const travellerId = user?.email ? `TRV_${user.email}` : DEFAULT_TRAVELLER_ID
-  const tripId = DEFAULT_TRIP_ID
+  const travellerId = getActiveTravellerId(user)
+  const tripId = getActiveTripId() || 'TRIP001'
 
   const [notifications, setNotifications] = useState<TravellerNotification[]>([])
   const [pendingActions, setPendingActions] = useState<PendingNotificationAction[]>([])
@@ -278,7 +277,7 @@ export default function GroupUpdates() {
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-sage">
-              {munnarTrip.title} · {munnarTrip.destination}
+              Trip {tripId} · Traveller {travellerId}
             </span>
             <Badge variant={isOnline ? (isPollingActive ? 'success' : 'info') : 'warning'}>
               {!isOnline

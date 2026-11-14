@@ -23,5 +23,5 @@ class NotificationCreate(BaseModel):
     # Explicit recipients; if omitted, defaults to all travellers associated with the trip
     target_traveller_ids: Optional[List[str]] = None
 
-    related_entity_id: str | None = None
-    related_entity_type: str | None = None
+    related_entity_id: Optional[str] = None
+    related_entity_type: Optional[str] = None

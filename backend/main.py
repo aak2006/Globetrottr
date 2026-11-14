@@ -1481,6 +1481,38 @@ def recommend_for_traveller(
                 detail="Recommended itinerary could not be found",
             )
 
+        sensitivity = (getattr(preference_record, "sensitivity", None) or "medium").strip().lower()
+        if sensitivity not in {"low", "medium", "high"}:
+            sensitivity = "medium"
+
+        comfort_report = None
+        try:
+            ordered_locations = []
+            for day in recommended_option.get("days", []):
+                for act in day.get("activities", []):
+                    loc = act.get("location") or {}
+                    lat = loc.get("latitude")
+                    lon = loc.get("longitude")
+                    if lat is not None and lon is not None:
+                        ordered_locations.append(
+                            {
+                                "name": loc.get("name") or act.get("name") or "Stop",
+                                "latitude": lat,
+                                "longitude": lon,
+                            }
+                        )
+            if len(ordered_locations) >= 2:
+                route_res = get_multi_stop_route(
+                    ordered_locations,
+                    optimize=False,
+                    sensitivity=sensitivity,
+                )
+                comfort_report = route_res.get("comfort")
+        except Exception:
+            comfort_report = None
+
+        recommended_option["comfort_report"] = comfort_report
+
         return {
             "status": "success",
             "traveller_id": clean_traveller_id,
@@ -1492,6 +1524,7 @@ def recommend_for_traveller(
             "all_scores": recommendation.get("all_scores"),
             "recommendation": recommendation,
             "recommended_option": recommended_option,
+            "comfort_report": comfort_report,
         }
 
     except HTTPException:

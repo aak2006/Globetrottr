@@ -12,6 +12,7 @@ import type {
   TravellerSelectionRecord,
 } from '../../types/travellerOptions'
 import type { RecommendationResult } from '../../types/recommendation'
+import { getActiveTripId } from '../../lib/travellerSession'
 import { recommendationService } from '../../services/recommendationService'
 import { travellerOptionsService } from '../../services/travellerOptionsService'
 import RecommendedHeroCard from './recommended/RecommendedHeroCard'
@@ -22,7 +23,7 @@ import AlternativeOptionCards from './recommended/AlternativeOptionCards'
 import ChooseConfirmModal from './recommended/ChooseConfirmModal'
 
 export default function RecommendedItinerary() {
-  const tripId = 'TRIP001'
+  const tripId = getActiveTripId() ?? undefined
 
   // Data & Recommendation state
   const [trip, setTrip] = useState<TravellerTripDetails | null>(null)
@@ -90,23 +91,11 @@ export default function RecommendedItinerary() {
     return () => clearTimeout(timer)
   }, [notification])
 
-  // Helper to load sample preferences for quick testing if no quiz taken
   const handleLoadSamplePreferences = async () => {
-    setIsLoading(true)
-    const sample = recommendationService.getSamplePreferences()
-    const recData = await recommendationService.computeRecommendation(tripId, sample)
-    setTrip(recData.trip)
-    setHasPreferences(true)
-    setHasApprovedOptions(recData.hasApprovedOptions)
-    setRecommendation(recData.result)
-    if (recData.result?.bestOption) {
-      setInspectedOption(recData.result.bestOption)
-    }
-    setIsLoading(false)
     setNotification({
       variant: 'info',
-      title: 'Sample Profile Loaded',
-      message: 'Demonstrating recommendation engine with a balanced cultural travel preference profile.',
+      title: 'Quiz Required',
+      message: 'Please complete the Traveller Preference Quiz so the backend can score your preferences.',
     })
   }
 
@@ -121,8 +110,9 @@ export default function RecommendedItinerary() {
     setIsSavingChoice(true)
 
     try {
+      const targetTripId = trip?.trip_id || confirmingOption.trip_id
       const record = await travellerOptionsService.saveTravellerSelection(
-        tripId,
+        targetTripId,
         confirmingOption.option_id,
         confirmingOption.style
       )
@@ -183,34 +173,171 @@ export default function RecommendedItinerary() {
   // STATE 2: Traveller hasn't taken the preference quiz yet
   if (!hasPreferences || !recommendation) {
     return (
-      <div className="space-y-6">
+      <div className="py-3 sm:py-6">
+        {notification && (
+          <AlertBanner
+            variant={notification.variant}
+            title={notification.title}
+            className="mx-auto mb-5 max-w-4xl shadow-sm"
+          >
+            {notification.message}
+          </AlertBanner>
+        )}
 
-        <div className="rounded-xl border border-navy/10 bg-white p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-cream text-3xl border border-navy/10">
-            🧭
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-navy">
-            Tell Us What You Love First
-          </h2>
-          <p className="text-sm text-ink/70 leading-relaxed max-w-lg mx-auto">
-            We haven't received your travel preferences yet. Complete our quick 2-minute quiz
-            so our system can match you with the best approved itinerary for your Munnar trip.
-          </p>
+        <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            {/* Left section: Eyebrow, compass + heading, description, actions */}
+            <div className="lg:col-span-8 flex flex-col justify-center p-6 sm:p-8 lg:p-9">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-sun-dark/40 bg-sun/35 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-navy">
+                <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+                <span>YOUR JOURNEY STARTS HERE</span>
+              </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3">
-            <Link to="/traveller/quiz">
-              <Button variant="primary" size="lg" className="font-bold shadow-xs">
-                Take Preference Quiz →
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={handleLoadSamplePreferences}
-              className="text-xs text-ink/70"
-            >
-              Demo with Sample Preferences
-            </Button>
+              <div className="mt-4 flex items-center gap-3">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-navy/10 bg-cream text-xl"
+                  aria-hidden="true"
+                >
+                  🧭
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-navy">
+                  Tell Us What You Love First
+                </h2>
+              </div>
+
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-ink/75">
+                We haven&apos;t received your travel preferences yet. Complete our quick 2-minute
+                quiz so our system can match you with the best approved itinerary for your Munnar
+                trip.
+              </p>
+
+              <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
+                <Link to="/traveller/quiz" className="w-full sm:w-auto shrink-0">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    className="w-full sm:w-auto whitespace-nowrap px-5 py-2.5 text-sm font-semibold shadow-xs"
+                  >
+                    Take Preference Quiz →
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={handleLoadSamplePreferences}
+                  className="w-full sm:w-auto shrink-0 whitespace-nowrap border border-navy/35 bg-white px-4 py-2.5 text-sm font-medium text-navy hover:bg-navy hover:text-cream"
+                >
+                  Demo with Sample Preferences
+                </Button>
+              </div>
+            </div>
+
+            {/* Right section: Integrated Munnar tea-hills visual */}
+            <div className="lg:col-span-4 p-3 sm:p-4 lg:p-4 lg:pl-0 flex">
+              <div className="relative w-full min-h-[210px] sm:min-h-[240px] lg:min-h-full overflow-hidden rounded-xl border border-navy/10 bg-cream">
+                <svg
+                  viewBox="0 0 420 360"
+                  preserveAspectRatio="xMidYMid slice"
+                  className="h-full w-full"
+                  role="img"
+                  aria-label="Scenic illustration of Munnar rolling green tea hills and morning sun"
+                >
+                  <defs>
+                    <linearGradient id="munnarSky" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#F7F7EF" />
+                      <stop offset="60%" stopColor="#E1F0C8" stopOpacity="0.65" />
+                      <stop offset="100%" stopColor="#E1F0C8" />
+                    </linearGradient>
+                    <linearGradient id="munnarHillFar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#124076" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#124076" stopOpacity="0.38" />
+                    </linearGradient>
+                    <linearGradient id="munnarHillMid" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#52745B" stopOpacity="0.72" />
+                      <stop offset="100%" stopColor="#405E49" stopOpacity="0.88" />
+                    </linearGradient>
+                    <linearGradient id="munnarHillFront" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#52745B" />
+                      <stop offset="100%" stopColor="#35503D" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Soft morning sky */}
+                  <rect width="420" height="360" fill="url(#munnarSky)" />
+
+                  {/* Warm sun & subtle halo */}
+                  <circle cx="315" cy="84" r="46" fill="#F9E897" fillOpacity="0.45" />
+                  <circle cx="315" cy="84" r="28" fill="#F9E897" />
+
+                  {/* Distant misty Western Ghats ridge */}
+                  <path
+                    d="M0 190 Q75 135 160 165 T310 140 T420 175 L420 360 L0 360 Z"
+                    fill="url(#munnarHillFar)"
+                  />
+
+                  {/* Mid-ground rolling tea hills */}
+                  <path
+                    d="M0 225 Q95 170 200 210 T420 195 L420 360 L0 360 Z"
+                    fill="url(#munnarHillMid)"
+                  />
+
+                  {/* Subtle tea-plantation terrace contours */}
+                  <path
+                    d="M0 245 Q110 198 220 232 T420 218"
+                    fill="none"
+                    stroke="#E1F0C8"
+                    strokeOpacity="0.4"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M0 268 Q125 224 245 256 T420 244"
+                    fill="none"
+                    stroke="#E1F0C8"
+                    strokeOpacity="0.32"
+                    strokeWidth="2"
+                  />
+
+                  {/* Foreground lush tea slope */}
+                  <path
+                    d="M0 278 Q135 235 265 282 T420 265 L420 360 L0 360 Z"
+                    fill="url(#munnarHillFront)"
+                  />
+
+                  {/* Winding scenic trail */}
+                  <path
+                    d="M175 360 Q200 315 245 292 T305 265"
+                    fill="none"
+                    stroke="#F7F7EF"
+                    strokeOpacity="0.55"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray="6 6"
+                  />
+
+                  {/* Small misty clouds */}
+                  <rect x="44" y="66" width="74" height="14" rx="7" fill="#FFFFFF" fillOpacity="0.7" />
+                  <rect x="76" y="58" width="46" height="12" rx="6" fill="#FFFFFF" fillOpacity="0.8" />
+                </svg>
+
+                {/* Subtle integrated destination pill */}
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded-lg border border-white/40 bg-white/85 px-3 py-2 backdrop-blur-xs">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-navy">
+                      Munnar, Kerala
+                    </p>
+                    <p className="truncate text-xs text-ink/75">
+                      Tea plantations, misty hills &amp; curated routes
+                    </p>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-md bg-sun/70 px-2 py-0.5 text-[11px] font-semibold text-navy"
+                    aria-hidden="true"
+                  >
+                    2 min
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -312,6 +439,28 @@ export default function RecommendedItinerary() {
       <section>
         <PersonalisedReasonsList reasons={matchingReasons} />
       </section>
+
+      {recommendation.comfortReport && (
+        <section className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-navy">Route Comfort Report</h2>
+            <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-sage-dark uppercase">
+              Risk: {recommendation.comfortReport.risk_level ?? 'unknown'} ·{' '}
+              {recommendation.comfortReport.analysis_source}
+            </span>
+          </div>
+          {recommendation.comfortReport.curvature_summary && (
+            <p className="text-xs text-ink/70">{recommendation.comfortReport.curvature_summary}</p>
+          )}
+          {recommendation.comfortReport.comfort_suggestions.length > 0 && (
+            <ul className="list-disc pl-5 text-sm text-ink/80 space-y-1">
+              {recommendation.comfortReport.comfort_suggestions.map((s, idx) => (
+                <li key={idx}>{s}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* SECTION 5: Preference Match Breakdown */}
       <section>

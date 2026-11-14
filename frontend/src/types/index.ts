@@ -14,6 +14,7 @@ export interface Activity {
   location: Location
   duration: number // minutes
   category: string // allowed values not confirmed yet, so a plain string
+  interest_tags?: string[]
   is_fixed: boolean
   is_optional: boolean // a fixed and optional activity should not exist (to be confirmed)
   walking_level: WalkingLevel

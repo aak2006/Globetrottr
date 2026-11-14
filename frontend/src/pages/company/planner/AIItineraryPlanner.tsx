@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertBanner, ApprovalBadge, Button, Card, Modal, Spinner, buttonStyles } from '../../../components/ui'
-import { fetchTrip, fetchTripOptions, generateOptions, saveOption, setOptionStatus } from '../../../mocks'
+import { tripsService } from '../../../services/tripsService'
 import { formatDateRange } from '../../../lib/trips'
 import type { Activity, ApprovalStatus, ItineraryOption, ItineraryStyle } from '../../../types'
 import ActivityFormModal from './ActivityFormModal'
@@ -31,8 +31,8 @@ export default function AIItineraryPlanner() {
   const [params, setParams] = useSearchParams()
   const qc = useQueryClient()
 
-  const trip = useQuery({ queryKey: ['trip', tripId], queryFn: () => fetchTrip(tripId) })
-  const opts = useQuery({ queryKey: ['options', tripId], queryFn: () => fetchTripOptions(tripId) })
+  const trip = useQuery({ queryKey: ['trip', tripId], queryFn: () => tripsService.fetchTrip(tripId) })
+  const opts = useQuery({ queryKey: ['options', tripId], queryFn: () => tripsService.fetchTripOptions(tripId) })
 
   // Unsaved edits per option, kept while moving between stages
   const [drafts, setDrafts] = useState<Record<string, ItineraryOption>>({})
@@ -52,28 +52,37 @@ export default function AIItineraryPlanner() {
   }
 
   const generate = useMutation({
-    mutationFn: () => generateOptions(tripId),
+    mutationFn: (regenerate: boolean = false) => tripsService.generateOptions(tripId, regenerate),
     onSuccess: () => {
       setDrafts({})
       setConfirmRegenerate(false)
       refresh()
       setFeedback({ variant: 'success', message: 'Three itineraries are ready. Review and edit them next.' })
     },
-    onError: () => setFeedback({ variant: 'error', message: "Couldn't generate itineraries. Please try again." }),
+    onError: (err) =>
+      setFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : "Couldn't generate itineraries. Please try again.",
+      }),
   })
 
   const save = useMutation({
-    mutationFn: saveOption,
+    mutationFn: (option: ItineraryOption) => tripsService.saveOption(option),
     onSuccess: (saved) => {
       setDrafts((d) => omit(d, saved.option_id))
       refresh()
       setFeedback({ variant: 'success', message: 'Changes saved. This option is back to pending approval.' })
     },
-    onError: () => setFeedback({ variant: 'error', message: "Couldn't save changes. Please try again." }),
+    onError: (err) =>
+      setFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : "Couldn't save changes. Please try again.",
+      }),
   })
 
   const decide = useMutation({
-    mutationFn: ({ option, status }: { option: ItineraryOption; status: ApprovalStatus }) => setOptionStatus(option.option_id, status),
+    mutationFn: ({ option, status }: { option: ItineraryOption; status: ApprovalStatus }) =>
+      tripsService.setOptionStatus(option.trip_id || tripId, option.option_id, status),
     onSuccess: (updated) => {
       setDecision(null)
       refresh()
@@ -85,7 +94,11 @@ export default function AIItineraryPlanner() {
             : `${themeFor(updated.style).title} was rejected. Travellers won't see it.`,
       })
     },
-    onError: () => setFeedback({ variant: 'error', message: "Couldn't update the approval. Please try again." }),
+    onError: (err) =>
+      setFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : "Couldn't update the approval. Please try again.",
+      }),
   })
 
   if (trip.isPending || opts.isPending) {
@@ -204,7 +217,7 @@ export default function AIItineraryPlanner() {
                 </Button>
               </div>
             ) : (
-              <Button size="lg" onClick={() => generate.mutate()} disabled={masterCount === 0}>
+              <Button size="lg" onClick={() => generate.mutate(false)} disabled={masterCount === 0}>
                 Generate itineraries
               </Button>
             )}
@@ -389,7 +402,7 @@ export default function AIItineraryPlanner() {
         confirmLabel="Regenerate"
         tone="dangerSolid"
         isLoading={generate.isPending}
-        onConfirm={() => generate.mutate()}
+        onConfirm={() => generate.mutate(true)}
         onClose={() => setConfirmRegenerate(false)}
       >
         <p>This replaces all three options. Your edits and approvals for this trip will be lost.</p>

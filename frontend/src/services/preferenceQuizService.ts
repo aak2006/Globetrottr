@@ -1,3 +1,5 @@
+import { api, ApiClientError } from '../lib/api'
+import { getActiveTravellerId, getActiveTripId } from '../lib/travellerSession'
 import type {
   ComfortSettings,
   TravellerPreferences,
@@ -119,25 +121,50 @@ export const defaultPreferences: TravellerPreferences = {
 
 export const preferenceQuizService = {
   /**
-   * Submit traveller preference answers.
-   * Simulates future POST /travellers/{traveller_id}/preferences endpoint.
+   * Submit traveller preference answers to the FastAPI backend.
+   * Uses PUT /trips/{trip_id}/travellers/{traveller_id}/preferences when a trip is active,
+   * otherwise PUT /travellers/{traveller_id}/preferences.
    */
   async submitPreferences(
     preferences: TravellerPreferences,
-    tripId: string = 'TRIP001',
-    travellerId: string = 'USER001'
+    tripId?: string,
+    travellerId?: string
   ): Promise<TravellerPreferenceSubmission> {
-    await delay(500)
-
+    const resolvedTravellerId = travellerId || getActiveTravellerId()
+    const resolvedTripId = tripId || getActiveTripId() || 'TRIP001'
     const recommendedStyle = calculateRecommendedStyle(preferences)
 
-    // Keep comfort settings the traveller already chose (before the quiz, or before a retake)
     const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY)
+    const mergedPrefs: TravellerPreferences = {
+      ...preferences,
+      ...pickComfort(pending),
+      ...pickComfort(preferences),
+    }
+
+    const pace = mergedPrefs.travel_pace || 'moderate'
+    const activityLevel = mergedPrefs.activity_intensity || 'medium'
+    const payload = {
+      traveller_id: resolvedTravellerId,
+      trip_id: resolvedTripId,
+      interests: mergedPrefs.interests,
+      preferred_pace: pace,
+      activity_level: activityLevel,
+      walking_preference: mergedPrefs.walking_comfort || undefined,
+      rest_preference: mergedPrefs.free_time_preference || undefined,
+      motion_sickness_sensitivity: mergedPrefs.motion_alerts_enabled ? 'high' : 'low',
+    }
+
+    const endpoint = resolvedTripId
+      ? `/trips/${encodeURIComponent(resolvedTripId)}/travellers/${encodeURIComponent(resolvedTravellerId)}/preferences`
+      : `/travellers/${encodeURIComponent(resolvedTravellerId)}/preferences`
+
+    await api.put(endpoint, payload)
+
     const submission: TravellerPreferenceSubmission = {
-      trip_id: tripId,
-      traveller_id: travellerId,
+      trip_id: resolvedTripId,
+      traveller_id: resolvedTravellerId,
       submitted_at: new Date().toISOString(),
-      preferences: { ...preferences, ...pickComfort(pending), ...pickComfort(preferences) },
+      preferences: mergedPrefs,
       recommended_style: recommendedStyle,
     }
 
@@ -152,19 +179,48 @@ export const preferenceQuizService = {
   },
 
   /**
-   * Retrieve previously submitted or saved preferences if available.
+   * Retrieve previously submitted or saved preferences from the backend (falling back to session cache).
    */
   async getSavedPreferences(): Promise<TravellerPreferenceSubmission | null> {
-    await delay(150)
+    const resolvedTravellerId = getActiveTravellerId()
+    const local = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        return JSON.parse(raw)
+      const remote = await api.get<{
+        traveller_id: string
+        trip_id?: string | null
+        interests?: string[]
+        preferred_pace?: string
+        activity_level?: string
+        walking_preference?: string | null
+        rest_preference?: string | null
+      }>(`/travellers/${encodeURIComponent(resolvedTravellerId)}/preferences`)
+
+      const mergedPrefs: TravellerPreferences = {
+        ...defaultPreferences,
+        ...(local?.preferences ?? {}),
+        interests: remote.interests ?? local?.preferences.interests ?? [],
+        travel_pace: remote.preferred_pace ?? local?.preferences.travel_pace ?? '',
+        activity_intensity: remote.activity_level ?? local?.preferences.activity_intensity ?? '',
+        walking_comfort: remote.walking_preference ?? local?.preferences.walking_comfort ?? '',
+        free_time_preference: remote.rest_preference ?? local?.preferences.free_time_preference ?? '',
       }
-    } catch (e) {
-      console.warn('Could not parse saved preferences:', e)
+
+      const submission: TravellerPreferenceSubmission = {
+        trip_id: remote.trip_id || local?.trip_id || getActiveTripId() || 'TRIP001',
+        traveller_id: remote.traveller_id || resolvedTravellerId,
+        submitted_at: local?.submitted_at || new Date().toISOString(),
+        preferences: mergedPrefs,
+        recommended_style: local?.recommended_style || calculateRecommendedStyle(mergedPrefs),
+      }
+      writeJson(STORAGE_KEY, submission)
+      return submission
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 404) {
+        return local
+      }
+      return local
     }
-    return null
   },
 
   /**

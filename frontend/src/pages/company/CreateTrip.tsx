@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { AlertBanner, Button, FileUpload, Input } from '../../components/ui'
-import { createTrip } from '../../mocks'
+import { tripsService } from '../../services/tripsService'
 import { SAMPLE_ACTIVITIES, parseMasterItinerary } from '../../lib/masterItinerary'
 import { prettify } from '../../lib/trips'
 import type { MasterActivity } from '../../types'
@@ -37,7 +37,7 @@ export default function CreateTrip() {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const create = useMutation({
-    mutationFn: createTrip,
+    mutationFn: (input: Parameters<typeof tripsService.createTrip>[0]) => tripsService.createTrip(input),
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trip-summaries'] })
       navigate(`/company/trips/${trip.trip_id}/planner`)

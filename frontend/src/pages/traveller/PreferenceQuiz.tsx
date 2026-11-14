@@ -248,12 +248,12 @@ export default function PreferenceQuiz() {
                 </span>
               </div>
 
-              <div className="pt-4 flex flex-wrap items-center gap-3">
+              <div className="pt-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                 <Button
                   size="lg"
                   variant="secondary"
                   onClick={handleStartQuiz}
-                  className="font-bold shadow-sm text-base px-8 py-3"
+                  className="w-full sm:w-auto font-bold shadow-sm text-base px-8 py-3"
                 >
                   Start Quiz →
                 </Button>
@@ -263,7 +263,7 @@ export default function PreferenceQuiz() {
                     size="lg"
                     variant="outline"
                     onClick={() => setViewMode('review')}
-                    className="border-white/40 text-cream hover:bg-white/10 text-sm"
+                    className="w-full sm:w-auto border border-white/80 bg-white text-navy font-semibold text-base px-6 py-3 shadow-sm hover:bg-cream hover:text-navy-dark hover:border-cream focus-visible:ring-offset-navy"
                   >
                     View Saved Preferences
                   </Button>

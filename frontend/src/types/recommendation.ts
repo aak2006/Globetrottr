@@ -12,6 +12,16 @@ export interface CategoryMatchScore {
   icon: string
 }
 
+export interface ComfortReportSummary {
+  risk_level: string | null
+  risk_score: number | null
+  route_distance_km: number
+  curvature_summary: string | null
+  traveller_sensitivity: string
+  comfort_suggestions: string[]
+  analysis_source: string
+}
+
 export interface RecommendationResult {
   bestOption: ItineraryOptionDetails
   alternativeApprovedOptions: ItineraryOptionDetails[]
@@ -20,6 +30,7 @@ export interface RecommendationResult {
   matchingReasons: string[]
   travellerPreferences: TravellerPreferences
   isFromActualQuiz: boolean
+  comfortReport?: ComfortReportSummary | null
 }
 
 export interface RecommendedTripData {

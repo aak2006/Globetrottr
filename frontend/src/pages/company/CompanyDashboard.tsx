@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertBanner, Card, EmptyState, Spinner, TripStatusBadge, buttonStyles } from '../../components/ui'
-import { fetchTripSummaries } from '../../mocks'
+import { tripsService } from '../../services/tripsService'
 import { useAuth } from '../../lib/authContext'
 import { cn } from '../../lib/cn'
 import { deriveTripStatus, formatDateRange } from '../../lib/trips'
@@ -84,7 +84,7 @@ export default function CompanyDashboard() {
   const [filter, setFilter] = useState<Filter>('all')
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['trip-summaries'],
-    queryFn: fetchTripSummaries,
+    queryFn: () => tripsService.fetchTripSummaries(),
   })
 
   const summaries = data ?? []

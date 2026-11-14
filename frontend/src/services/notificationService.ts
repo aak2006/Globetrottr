@@ -1,24 +1,9 @@
-import {
-  DEFAULT_TRAVELLER_ID,
-  DEFAULT_TRIP_ID,
-  initialMockNotifications,
-} from '../mocks/notificationsMockData'
+import { api } from '../lib/api'
 import type {
   NotificationFetchResult,
   PendingNotificationAction,
   TravellerNotification,
 } from '../types/notifications'
-
-/**
- * Planned FastAPI Notification Endpoints (awaiting backend implementation):
- * - GET    /travellers/{traveller_id}/notifications
- * - GET    /travellers/{traveller_id}/notifications/unread-count
- * - POST   /trips/{trip_id}/notifications (company-side only)
- * - PATCH  /notifications/{notification_id}/read
- * - PATCH  /travellers/{traveller_id}/notifications/read-all
- * - PATCH  /notifications/{notification_id}/dismiss
- * - Sync:  Pending whether offline read-status changes use POST /sync or a dedicated endpoint.
- */
 
 interface CachedNotificationStore {
   notifications: TravellerNotification[]
@@ -29,10 +14,6 @@ const cacheKey = (travellerId: string, tripId: string) =>
   `globetrottr_notifications_cache_${travellerId}_${tripId}`
 const queueKey = (travellerId: string, tripId: string) =>
   `globetrottr_notifications_queue_${travellerId}_${tripId}`
-const remoteMockKey = (travellerId: string, tripId: string) =>
-  `globetrottr_notifications_remote_mock_${travellerId}_${tripId}`
-
-const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function deduplicateById(items: TravellerNotification[]): TravellerNotification[] {
   const seen = new Map<string, TravellerNotification>()
@@ -58,26 +39,6 @@ function writeJson<T>(key: string, value: T): void {
   } catch (err) {
     console.warn(`Failed to write ${key} to localStorage:`, err)
   }
-}
-
-function loadRemoteMock(travellerId: string, tripId: string): TravellerNotification[] {
-  const existing = readJson<TravellerNotification[] | null>(remoteMockKey(travellerId, tripId), null)
-  if (existing) return deduplicateById(existing)
-  const seeded = initialMockNotifications.map((n) => ({
-    ...n,
-    traveller_id: travellerId || DEFAULT_TRAVELLER_ID,
-    trip_id: tripId || DEFAULT_TRIP_ID,
-  }))
-  writeJson(remoteMockKey(travellerId, tripId), seeded)
-  return seeded
-}
-
-function saveRemoteMock(
-  travellerId: string,
-  tripId: string,
-  notifications: TravellerNotification[],
-): void {
-  writeJson(remoteMockKey(travellerId, tripId), deduplicateById(notifications))
 }
 
 function loadCache(travellerId: string, tripId: string): CachedNotificationStore | null {
@@ -128,39 +89,42 @@ function applyActionLocally(
   return notifications
 }
 
+async function executeRemoteAction(
+  travellerId: string,
+  action: Pick<PendingNotificationAction, 'type' | 'notification_id'>,
+): Promise<void> {
+  const tid = encodeURIComponent(travellerId)
+  if (action.type === 'mark_read' && action.notification_id) {
+    await api.patch(`/travellers/${tid}/notifications/${encodeURIComponent(action.notification_id)}/read`)
+  } else if (action.type === 'mark_all_read') {
+    await api.patch(`/travellers/${tid}/notifications/read-all`)
+  } else if (action.type === 'dismiss' && action.notification_id) {
+    await api.patch(`/travellers/${tid}/notifications/${encodeURIComponent(action.notification_id)}/dismiss`)
+  }
+}
+
 export const notificationService = {
   async fetchNotifications(
-    travellerId = DEFAULT_TRAVELLER_ID,
-    tripId = DEFAULT_TRIP_ID,
+    travellerId: string,
+    tripId: string,
     isOnline = navigator.onLine,
   ): Promise<NotificationFetchResult> {
     const queue = loadQueue(travellerId, tripId)
 
     if (!isOnline) {
       const cached = loadCache(travellerId, tripId)
-      if (cached) {
-        return {
-          notifications: cached.notifications,
-          lastFetchedAt: cached.lastFetchedAt,
-          fromCache: true,
-          pendingActions: queue,
-        }
-      }
-      // Fallback to initial seed if user goes offline before first fetch
-      const now = new Date().toISOString()
-      const seeded = loadRemoteMock(travellerId, tripId)
-      saveCache(travellerId, tripId, seeded, now)
       return {
-        notifications: seeded,
-        lastFetchedAt: now,
+        notifications: cached?.notifications ?? [],
+        lastFetchedAt: cached?.lastFetchedAt ?? new Date().toISOString(),
         fromCache: true,
         pendingActions: queue,
       }
     }
 
-    await delay(180)
-    let remote = loadRemoteMock(travellerId, tripId)
-    // Apply any pending local actions on top so UI never regresses before sync completes
+    let remote = await api.get<TravellerNotification[]>(
+      `/travellers/${encodeURIComponent(travellerId)}/notifications`,
+    )
+    remote = deduplicateById(remote)
     for (const action of queue) {
       remote = applyActionLocally(remote, action)
     }
@@ -176,6 +140,13 @@ export const notificationService = {
     }
   },
 
+  async fetchUnreadCount(travellerId: string): Promise<number> {
+    const res = await api.get<{ traveller_id: string; unread_count: number }>(
+      `/travellers/${encodeURIComponent(travellerId)}/notifications/unread-count`,
+    )
+    return res.unread_count
+  },
+
   async markAsRead(
     travellerId: string,
     tripId: string,
@@ -183,7 +154,7 @@ export const notificationService = {
     isOnline: boolean,
   ): Promise<{ notifications: TravellerNotification[]; pendingActions: PendingNotificationAction[] }> {
     const cached = loadCache(travellerId, tripId)
-    const base = cached?.notifications ?? loadRemoteMock(travellerId, tripId)
+    const base = cached?.notifications ?? []
     const updated = applyActionLocally(base, { type: 'mark_read', notification_id: notificationId })
     const timestamp = cached?.lastFetchedAt ?? new Date().toISOString()
 
@@ -209,14 +180,9 @@ export const notificationService = {
       return { notifications: updated, pendingActions: nextQueue }
     }
 
-    await delay(120)
-    const remote = applyActionLocally(loadRemoteMock(travellerId, tripId), {
-      type: 'mark_read',
-      notification_id: notificationId,
-    })
-    saveRemoteMock(travellerId, tripId, remote)
-    saveCache(travellerId, tripId, remote, new Date().toISOString())
-    return { notifications: remote, pendingActions: loadQueue(travellerId, tripId) }
+    await executeRemoteAction(travellerId, { type: 'mark_read', notification_id: notificationId })
+    saveCache(travellerId, tripId, updated, new Date().toISOString())
+    return { notifications: updated, pendingActions: loadQueue(travellerId, tripId) }
   },
 
   async markAllAsRead(
@@ -225,7 +191,7 @@ export const notificationService = {
     isOnline: boolean,
   ): Promise<{ notifications: TravellerNotification[]; pendingActions: PendingNotificationAction[] }> {
     const cached = loadCache(travellerId, tripId)
-    const base = cached?.notifications ?? loadRemoteMock(travellerId, tripId)
+    const base = cached?.notifications ?? []
     const updated = applyActionLocally(base, { type: 'mark_all_read' })
     const timestamp = cached?.lastFetchedAt ?? new Date().toISOString()
 
@@ -245,11 +211,9 @@ export const notificationService = {
       return { notifications: updated, pendingActions: nextQueue }
     }
 
-    await delay(140)
-    const remote = applyActionLocally(loadRemoteMock(travellerId, tripId), { type: 'mark_all_read' })
-    saveRemoteMock(travellerId, tripId, remote)
-    saveCache(travellerId, tripId, remote, new Date().toISOString())
-    return { notifications: remote, pendingActions: loadQueue(travellerId, tripId) }
+    await executeRemoteAction(travellerId, { type: 'mark_all_read' })
+    saveCache(travellerId, tripId, updated, new Date().toISOString())
+    return { notifications: updated, pendingActions: loadQueue(travellerId, tripId) }
   },
 
   async dismissNotification(
@@ -259,7 +223,7 @@ export const notificationService = {
     isOnline: boolean,
   ): Promise<{ notifications: TravellerNotification[]; pendingActions: PendingNotificationAction[] }> {
     const cached = loadCache(travellerId, tripId)
-    const base = cached?.notifications ?? loadRemoteMock(travellerId, tripId)
+    const base = cached?.notifications ?? []
     const updated = applyActionLocally(base, { type: 'dismiss', notification_id: notificationId })
     const timestamp = cached?.lastFetchedAt ?? new Date().toISOString()
 
@@ -285,43 +249,35 @@ export const notificationService = {
       return { notifications: updated, pendingActions: nextQueue }
     }
 
-    await delay(120)
-    const remote = applyActionLocally(loadRemoteMock(travellerId, tripId), {
-      type: 'dismiss',
-      notification_id: notificationId,
-    })
-    saveRemoteMock(travellerId, tripId, remote)
-    saveCache(travellerId, tripId, remote, new Date().toISOString())
-    return { notifications: remote, pendingActions: loadQueue(travellerId, tripId) }
+    await executeRemoteAction(travellerId, { type: 'dismiss', notification_id: notificationId })
+    saveCache(travellerId, tripId, updated, new Date().toISOString())
+    return { notifications: updated, pendingActions: loadQueue(travellerId, tripId) }
   },
 
   async syncPendingActions(
     travellerId: string,
     tripId: string,
   ): Promise<NotificationFetchResult> {
-    await delay(200)
     const queue = loadQueue(travellerId, tripId)
-    let remote = loadRemoteMock(travellerId, tripId)
+    const remaining: PendingNotificationAction[] = []
 
     for (const action of queue) {
-      remote = applyActionLocally(remote, action)
+      try {
+        await executeRemoteAction(travellerId, action)
+      } catch (err) {
+        remaining.push({
+          ...action,
+          status: 'failed',
+          error: err instanceof Error ? err.message : 'Sync failed',
+        })
+      }
     }
 
-    const now = new Date().toISOString()
-    saveRemoteMock(travellerId, tripId, remote)
-    saveCache(travellerId, tripId, remote, now)
-    saveQueue(travellerId, tripId, [])
-
-    return {
-      notifications: remote,
-      lastFetchedAt: now,
-      fromCache: false,
-      pendingActions: [],
-    }
+    saveQueue(travellerId, tripId, remaining)
+    return this.fetchNotifications(travellerId, tripId, true)
   },
 
   async resetMockData(travellerId: string, tripId: string): Promise<NotificationFetchResult> {
-    localStorage.removeItem(remoteMockKey(travellerId, tripId))
     localStorage.removeItem(cacheKey(travellerId, tripId))
     localStorage.removeItem(queueKey(travellerId, tripId))
     return this.fetchNotifications(travellerId, tripId, navigator.onLine)

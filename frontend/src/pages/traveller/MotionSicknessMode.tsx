@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Card, Badge, Button } from '../../components/ui'
+import { AlertBanner, Card, Badge, Button, Input, Spinner } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { defaultComfortSettings, preferenceQuizService } from '../../services/preferenceQuizService'
+import { routingService, type RouteComfortApiResponse } from '../../services/routingService'
 import type { ComfortSettings, SeatPreference } from '../../types/preferenceQuiz'
 
 const WINDING_ROAD_SECTORS = [
@@ -52,8 +53,36 @@ const SEATS: { id: SeatPreference; label: string }[] = [
 export default function MotionSicknessMode() {
   const [settings, setSettings] = useState<ComfortSettings>(defaultComfortSettings)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [sensitivity, setSensitivity] = useState<'low' | 'medium' | 'high'>('medium')
+  const [originQuery, setOriginQuery] = useState('Munnar, Kerala')
+  const [destinationQuery, setDestinationQuery] = useState('Top Station, Munnar')
+  const [comfortResult, setComfortResult] = useState<RouteComfortApiResponse | null>(null)
+  const [comfortLoading, setComfortLoading] = useState(false)
+  const [comfortError, setComfortError] = useState<string | null>(null)
   const motionAlertsEnabled = settings.motion_alerts_enabled
   const preferredSeat = settings.preferred_seat
+
+  const runLiveComfortCheck = async () => {
+    setComfortLoading(true)
+    setComfortError(null)
+    try {
+      const res = await routingService.analyzeComfort({
+        origin: originQuery.trim(),
+        destination: destinationQuery.trim(),
+        sensitivity,
+      })
+      setComfortResult(res)
+    } catch (err) {
+      setComfortResult(null)
+      setComfortError(
+        err instanceof Error
+          ? err.message
+          : 'Live route comfort analysis is currently unavailable.',
+      )
+    } finally {
+      setComfortLoading(false)
+    }
+  }
 
   // Load saved comfort settings from the traveller preferences
   useEffect(() => {
@@ -140,6 +169,112 @@ export default function MotionSicknessMode() {
             ))}
           </div>
         </div>
+        <div className="border-t border-navy/10 pt-4">
+          <p className="text-sm font-semibold text-navy">Motion sensitivity level</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Sensitivity level">
+            {(['low', 'medium', 'high'] as const).map((level) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={sensitivity === level}
+                onClick={() => setSensitivity(level)}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-sm font-medium capitalize transition-colors',
+                  sensitivity === level
+                    ? 'border-navy bg-navy text-cream'
+                    : 'border-navy/20 bg-white text-navy hover:border-navy/50',
+                )}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* Live Route Comfort Analysis via POST /routing/comfort */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-2xl">Live route comfort check</h2>
+            <p className="mt-1 text-sm text-ink/70">
+              Analyse real OSRM road curvature and get comfort suggestions for any stretch.
+            </p>
+          </div>
+          <Badge variant="info">OSRM + Comfort AI</Badge>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label="Origin"
+            value={originQuery}
+            onChange={(e) => setOriginQuery(e.target.value)}
+            placeholder="e.g. Munnar, Kerala"
+          />
+          <Input
+            label="Destination"
+            value={destinationQuery}
+            onChange={(e) => setDestinationQuery(e.target.value)}
+            placeholder="e.g. Top Station, Munnar"
+          />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={runLiveComfortCheck}
+            disabled={comfortLoading || !originQuery.trim() || !destinationQuery.trim()}
+          >
+            {comfortLoading ? 'Analysing route…' : 'Analyse Route Comfort'}
+          </Button>
+          {comfortLoading && <Spinner size="sm" />}
+        </div>
+
+        {comfortError && (
+          <AlertBanner variant="warning" title="Routing / Comfort Service Unavailable">
+            {comfortError}
+          </AlertBanner>
+        )}
+
+        {comfortResult && (
+          <div className="space-y-3 rounded-xl border border-navy/10 bg-cream/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={
+                    comfortResult.risk_level === 'high'
+                      ? 'danger'
+                      : comfortResult.risk_level === 'medium'
+                        ? 'warning'
+                        : 'success'
+                  }
+                >
+                  Risk: {comfortResult.risk_level ?? 'unknown'}
+                </Badge>
+                <Badge variant="outline">
+                  Sensitivity: {comfortResult.traveller_sensitivity}
+                </Badge>
+                <Badge variant="navy">
+                  Source: {comfortResult.analysis_source}
+                </Badge>
+              </div>
+              <span className="text-xs font-medium text-ink/70">
+                {comfortResult.route_distance_km} km · {comfortResult.route.duration_min} min
+              </span>
+            </div>
+
+            {comfortResult.curvature_summary && (
+              <p className="text-sm text-navy font-medium">{comfortResult.curvature_summary}</p>
+            )}
+
+            {comfortResult.comfort_suggestions.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-sm text-ink/80 marker:text-sage">
+                {comfortResult.comfort_suggestions.map((suggestion, idx) => (
+                  <li key={idx}>{suggestion}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </Card>
 
       {/* Winding sections: one row each, tips on demand */}

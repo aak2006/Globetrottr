@@ -14,7 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-from ai_ml.comfort.comfort_analyzer import get_comfort_report
+from ai.comfort.service import get_comfort_report
 
 
 DEFAULT_OSRM_DEV_URL = "https://router.project-osrm.org"
@@ -185,9 +185,10 @@ def get_route_between_points(
     ]
 
     comfort = None
+    clean_sensitivity = (sensitivity or "medium").strip().lower()
     if len(geometry) >= 3:
         try:
-            comfort = get_comfort_report(geometry, sensitivity=sensitivity)
+            comfort = get_comfort_report(geometry, sensitivity=clean_sensitivity)
         except ValueError:
             comfort = None
 
@@ -277,11 +278,12 @@ def get_multi_stop_route(
         overall_status = "unavailable"
 
     overall_comfort = None
+    clean_sensitivity = (sensitivity or "medium").strip().lower()
     if len(combined_geometry) >= 3:
         try:
             overall_comfort = get_comfort_report(
                 combined_geometry,
-                sensitivity=sensitivity,
+                sensitivity=clean_sensitivity,
             )
         except ValueError:
             overall_comfort = None
