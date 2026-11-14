@@ -60,7 +60,7 @@
       "traveller_id": "TRAVELLER-001",
       "interests": ["nature", "photography"],
       "activity_level": "low",
-      "pace": "relaxed"
+      "preferred_pace": "relaxed"
     }
   ],
   "company_rules": {

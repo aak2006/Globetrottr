@@ -135,8 +135,8 @@
               },
               "duration": 90,
               "category": "sightseeing",
-              "is_fixed": false,
-              "is_optional": true,
+              "is_fixed": true,
+              "is_optional": false,
               "walking_level": "easy",
               "start_time": "14:00",
               "end_time": "15:30"
