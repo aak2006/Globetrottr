@@ -1,0 +1,139 @@
+{
+    "openai/gpt-oss-20b": {
+        "runs": [
+            {
+                "run": 1,
+                "status": "PASS",
+                "latency_seconds": 2.52,
+                "errors": []
+            },
+            {
+                "run": 2,
+                "status": "PASS",
+                "latency_seconds": 1.79,
+                "errors": []
+            },
+            {
+                "run": 3,
+                "status": "PASS",
+                "latency_seconds": 2.2,
+                "errors": []
+            },
+            {
+                "run": 4,
+                "status": "PASS",
+                "latency_seconds": 2.62,
+                "errors": []
+            },
+            {
+                "run": 5,
+                "status": "PASS",
+                "latency_seconds": 18.93,
+                "errors": []
+            }
+        ],
+        "summary": {
+            "total_runs": 5,
+            "passed": 5,
+            "pass_rate": "5/5",
+            "provider_json_rejections": 0,
+            "invalid_json": 0,
+            "rule_failures": 0,
+            "average_successful_latency_seconds": 5.61
+        }
+    },
+    "openai/gpt-oss-120b": {
+        "runs": [
+            {
+                "run": 1,
+                "status": "PASS",
+                "latency_seconds": 2.89,
+                "errors": []
+            },
+            {
+                "run": 2,
+                "status": "PASS",
+                "latency_seconds": 2.87,
+                "errors": []
+            },
+            {
+                "run": 3,
+                "status": "PASS",
+                "latency_seconds": 2.46,
+                "errors": []
+            },
+            {
+                "run": 4,
+                "status": "PASS",
+                "latency_seconds": 2.57,
+                "errors": []
+            },
+            {
+                "run": 5,
+                "status": "PASS",
+                "latency_seconds": 2.35,
+                "errors": []
+            }
+        ],
+        "summary": {
+            "total_runs": 5,
+            "passed": 5,
+            "pass_rate": "5/5",
+            "provider_json_rejections": 0,
+            "invalid_json": 0,
+            "rule_failures": 0,
+            "average_successful_latency_seconds": 2.62
+        }
+    },
+    "qwen/qwen3.8-27b": {
+        "runs": [
+            {
+                "run": 1,
+                "status": "RULE FAILURE",
+                "latency_seconds": 1.33,
+                "errors": [
+                    "The three itinerary options are not meaningfully different."
+                ]
+            },
+            {
+                "run": 2,
+                "status": "PASS",
+                "latency_seconds": 1.39,
+                "errors": []
+            },
+            {
+                "run": 3,
+                "status": "RULE FAILURE",
+                "latency_seconds": 37.34,
+                "errors": [
+                    "The three itinerary options are not meaningfully different."
+                ]
+            },
+            {
+                "run": 4,
+                "status": "RULE FAILURE",
+                "latency_seconds": 35.88,
+                "errors": [
+                    "The three itinerary options are not meaningfully different."
+                ]
+            },
+            {
+                "run": 5,
+                "status": "RULE FAILURE",
+                "latency_seconds": 48.17,
+                "errors": [
+                    "The three itinerary options are not meaningfully different."
+                ]
+            }
+        ],
+        "summary": {
+            "total_runs": 5,
+            "passed": 1,
+            "pass_rate": "1/5",
+            "provider_json_rejections": 0,
+            "invalid_json": 0,
+            "rule_failures": 4,
+            "average_successful_latency_seconds": 1.39
+        }
+    }
+}

@@ -1,3 +1,4 @@
+
 # Environment variables and secrets
 .env
 .env.*
@@ -8,15 +9,22 @@ venv/
 .venv/
 env/
 
-# Python cache
+# Python generated files
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Mac files
-.DS_Store
-
-# Testing and coverage
+# Python testing and coverage
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Node dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Mac files
+.DS_Store
