@@ -542,7 +542,7 @@ export default function ItineraryApproval() {
 
         {/* Detailed Days & Activities */}
         {isLoadingOption ? (
-          <div className={`flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-xl border p-12 ${theme.day}`}>
+          <div className="flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-xl border border-navy/10 bg-cream p-12">
             <Spinner size="md" />
             <p className="text-xs font-medium text-ink/60">
               Loading itinerary timeline...
@@ -559,7 +559,6 @@ export default function ItineraryApproval() {
               <DayItineraryCard
                 key={`${currentOption.option_id}-${day.day_number}`}
                 initiallyExpanded={i === 0}
-                theme={theme}
                 day={day}
                 onEditActivity={handleOpenEditActivity}
                 onDeleteActivity={handleOpenDeleteActivity}

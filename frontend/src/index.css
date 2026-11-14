@@ -55,19 +55,21 @@
   --color-3: rgba(0, 0, 0, 0);
   --size: 1px;
 
+  /* The box holds the whole animation: the ball's highest bounce and the lowest step.
+     It used to be 90px tall while the drawing reached ~80px above and ~12px below,
+     so it painted over nearby text. Spinner.tsx scales this box per size. */
   position: relative;
-  display: inline-block;
+  display: block;
   flex-shrink: 0;
   width: 120px;
-  height: 90px;
-  margin: 0 auto;
-  transform-origin: center;
+  height: 182px;
+  transform-origin: top left;
 }
 
 .loader::before {
   content: '';
   position: absolute;
-  bottom: 30px;
+  bottom: 42px;
   left: 50px;
   height: 30px;
   width: 30px;
@@ -80,7 +82,7 @@
   content: '';
   position: absolute;
   right: 0;
-  top: 0;
+  top: 80px;
   height: 7px;
   width: 45px;
   border-radius: 4px;
@@ -102,7 +104,7 @@
     transform: scale(1, 1);
   }
   100% {
-    bottom: 140px;
+    bottom: 152px;
   }
 }
 

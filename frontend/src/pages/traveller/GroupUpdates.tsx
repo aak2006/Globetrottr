@@ -279,7 +279,7 @@ export default function GroupUpdates() {
           Home
         </Link>
         <span>/</span>
-        <span>Traveller</span>
+        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
         <span>/</span>
         <span className="font-semibold text-sage">Group Updates &amp; Notifications</span>
       </nav>

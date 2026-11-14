@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { ActivityBadge, Button } from '../../../components/ui'
 import type { ApprovalDay, ApprovalActivity } from '../../../types/approval'
-import type { StyleTheme } from './styleTheme'
-import { FALLBACK_THEME } from './styleTheme'
 import { getLocationName } from '../../../types/approval'
 
 interface DayItineraryCardProps {
@@ -11,8 +9,6 @@ interface DayItineraryCardProps {
   onDeleteActivity: (activity: ApprovalActivity, dayNumber: number) => void
   onAddActivity: (dayNumber: number) => void
   initiallyExpanded?: boolean
-  /** Colours of the selected option, so days match the card and bar above */
-  theme?: StyleTheme
 }
 
 export default function DayItineraryCard({
@@ -21,16 +17,15 @@ export default function DayItineraryCard({
   onDeleteActivity,
   onAddActivity,
   initiallyExpanded = true,
-  theme = FALLBACK_THEME,
 }: DayItineraryCardProps) {
   const [isExpanded, setIsExpanded] = useState(initiallyExpanded)
 
   return (
-    <div className={`overflow-hidden rounded-xl border transition-all duration-200 ${theme.day}`}>
+    <div className="overflow-hidden rounded-xl border border-navy/10 bg-cream">
       {/* Day Header Bar */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
-        className={`flex cursor-pointer select-none items-center justify-between border-b px-5 py-4 transition-opacity hover:opacity-90 ${theme.dayHeader}`}
+        className="flex cursor-pointer select-none items-center justify-between border-b border-navy/10 bg-cream px-5 py-4 transition-colors hover:bg-sun/20"
       >
         <div className="flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy font-bold text-sm text-cream shadow-xs">
@@ -88,7 +83,7 @@ export default function DayItineraryCard({
               </Button>
             </div>
           ) : (
-            <ul className={`divide-y ${theme.divider}`}>
+            <ul className="divide-y divide-navy/10">
               {day.activities.map((act) => {
                 const loc = getLocationName(act.location)
 
@@ -102,13 +97,7 @@ export default function DayItineraryCard({
                         <ActivityBadge type={act.is_fixed ? 'fixed' : 'flexible'} />
                       </div>
                       <h4 className="text-base font-bold text-navy">{act.name}</h4>
-                      <p className="text-xs text-ink/60">
-                        <span className="capitalize">{act.category}</span>
-                        {loc && ` · ${loc}`}
-                      </p>
-                      {act.description && (
-                        <p className="line-clamp-2 text-sm text-ink/70">{act.description}</p>
-                      )}
+                      {loc && <p className="text-xs text-ink/60">{loc}</p>}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
