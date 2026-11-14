@@ -1,0 +1,75 @@
+{
+  "trip_id": "MUNNAR_DEMO_01",
+  "trip_name": "Munnar Group Trip",
+  "days": [
+    {
+      "day_number": 1,
+      "activities": [
+        {
+          "id": "M001",
+          "name": "Tea Museum",
+          "type": "fixed",
+          "category": "sightseeing",
+          "start_time": "09:00",
+          "duration_minutes": 90,
+          "location": {
+            "name": "Tea Museum",
+            "lat": 10.0889,
+            "lng": 77.0595
+          },
+          "walking_level": "low",
+          "reunion_point": "Tea Museum Entrance",
+          "reunion_deadline": "10:45"
+        },
+        {
+          "id": "M002",
+          "name": "Mattupetty Dam",
+          "type": "flexible",
+          "category": "sightseeing",
+          "start_time": "11:00",
+          "duration_minutes": 60,
+          "location": {
+            "name": "Mattupetty Dam",
+            "lat": 10.1047,
+            "lng": 77.1234
+          },
+          "walking_level": "low",
+          "reunion_point": "Main Parking Area",
+          "reunion_deadline": "12:15"
+        },
+        {
+          "id": "M003",
+          "name": "Echo Point",
+          "type": "optional",
+          "category": "adventure",
+          "start_time": "14:00",
+          "duration_minutes": 60,
+          "location": {
+            "name": "Echo Point",
+            "lat": 10.1122,
+            "lng": 77.1367
+          },
+          "walking_level": "moderate",
+          "reunion_point": "Main Entrance",
+          "reunion_deadline": "15:15"
+        },
+        {
+          "id": "M004",
+          "name": "Tea Garden Walk",
+          "type": "flexible",
+          "category": "relaxation",
+          "start_time": "16:00",
+          "duration_minutes": 45,
+          "location": {
+            "name": "Munnar Tea Gardens",
+            "lat": 10.088,
+            "lng": 77.06
+          },
+          "walking_level": "low",
+          "reunion_point": "Garden Entrance",
+          "reunion_deadline": "17:00"
+        }
+      ]
+    }
+  ]
+}

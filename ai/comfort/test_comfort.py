@@ -1,6 +1,6 @@
 
-from comfort_analyzer import analyse_route
-from comfort_rules import generate_comfort_suggestions
+from .comfort_analyzer import analyse_route
+from .comfort_rules import generate_comfort_suggestions
 
 
 # Synthetic straight route
