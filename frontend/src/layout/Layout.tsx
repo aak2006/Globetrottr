@@ -1,22 +1,28 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import { OfflineBanner } from '../components/ui'
+import { cn } from '../lib/cn'
+import Footer from './Footer'
+import Navbar from './Navbar'
+
+// Full-width pages manage their own sections. Everything else sits in a centred container.
+const MARKETING = ['/', '/about', '/contact']
+// Pages that open with a full-bleed image, which the transparent navbar floats over
+const OVERLAY = ['/']
 
 export default function Layout() {
+  const { pathname } = useLocation()
+  const marketing = MARKETING.includes(pathname)
+  const overlay = OVERLAY.includes(pathname)
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-xl font-bold text-brand-600">Globetrottr</Link>
-          <div className="flex items-center gap-5 text-sm font-medium text-slate-600">
-            <Link to="/company/dashboard" className="hover:text-brand-600">Company</Link>
-            <Link to="/traveller/quiz" className="hover:text-brand-600">Traveller</Link>
-            <Link to="/dev" className="hover:text-brand-600">All pages</Link>
-            <Link to="/auth" className="rounded-lg bg-brand-600 px-3 py-1.5 text-white hover:bg-brand-700">Log in</Link>
-          </div>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    <div className="flex min-h-screen flex-col bg-cream text-ink">
+      <OfflineBanner />
+      <Navbar overlay={overlay} />
+      {/* On overlay pages, pull the page up under the 72px navbar */}
+      <main className={cn('flex-1', overlay && '-mt-[72px]', !marketing && 'mx-auto w-full max-w-6xl px-4 py-8')}>
         <Outlet />
       </main>
+      <Footer marketing={marketing} />
     </div>
   )
 }

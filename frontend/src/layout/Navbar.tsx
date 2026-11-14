@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { buttonStyles } from '../components/ui'
+import { useAuth } from '../lib/authContext'
+import { cn } from '../lib/cn'
+
+const links = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/about', label: 'About us', end: false },
+  { to: '/contact', label: 'Contact us', end: false },
+]
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  cn('text-sm font-medium transition-colors', isActive ? 'text-sun' : 'text-white/80 hover:text-white')
+
+/**
+ * overlay = the page starts with a full-bleed image, so the bar floats transparent over it
+ * and turns solid navy once you scroll. Everywhere else it is always solid navy.
+ */
+export default function Navbar({ overlay }: { overlay: boolean }) {
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [scrolled, setScrolled] = useState(false)
+  // Remember the page the menu was opened on, so it closes by itself when you navigate
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const menuOpen = openAt === pathname
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const solid = !overlay || scrolled || menuOpen
+  const home = user?.role === 'company' ? '/company/dashboard' : '/traveller/quiz'
+  const homeLabel = user?.role === 'company' ? 'Dashboard' : 'My trip'
+
+  const handleSignOut = () => {
+    signOut()
+    navigate('/')
+  }
+
+  return (
+    <header
+      className={cn(
+        'sticky top-0 z-40 text-white transition-colors duration-300',
+        solid ? 'bg-navy shadow-md' : 'bg-transparent',
+      )}
+    >
+      <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4">
+        <Link to="/" className="text-xl font-extrabold uppercase tracking-tight text-white">
+          Globetrottr
+        </Link>
+
+        <div className="hidden items-center gap-8 md:flex">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
+              {l.label}
+            </NavLink>
+          ))}
+        </div>
+
+        <div className="hidden items-center gap-4 md:flex">
+          {/* Remove the "All pages" link before the demo */}
+          <Link to="/dev" className="text-xs text-white/50 hover:text-white">
+            All pages
+          </Link>
+          {user ? (
+            <>
+              <Link to={home} className="text-sm font-medium text-white/80 hover:text-white">
+                {homeLabel}
+              </Link>
+              <span className="text-sm text-white/60">{user.name}</span>
+              <button type="button" onClick={handleSignOut} className={buttonStyles('secondary', 'sm')}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/auth?mode=login" className="text-sm font-medium text-white/80 hover:text-white">
+                Log in
+              </Link>
+              <Link to="/auth?mode=register&role=traveller" className={buttonStyles('secondary', 'sm')}>
+                Sign up
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="-mr-2 rounded-lg p-2 text-white hover:bg-white/10 md:hidden"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpenAt(menuOpen ? null : pathname)}
+        >
+          <svg
+            className="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+      </nav>
+
+      {menuOpen && (
+        <div id="mobile-menu" className="border-t border-white/10 px-4 pb-5 pt-3 md:hidden">
+          <div className="flex flex-col gap-1">
+            {links.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.end}
+                className={({ isActive }) => cn(linkClass({ isActive }), 'rounded-lg px-2 py-3 text-base')}
+              >
+                {l.label}
+              </NavLink>
+            ))}
+            <Link to="/dev" className="rounded-lg px-2 py-3 text-sm text-white/50">
+              All pages
+            </Link>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {user ? (
+              <>
+                <Link to={home} className={buttonStyles('secondary', 'sm')}>
+                  {homeLabel}
+                </Link>
+                <button type="button" onClick={handleSignOut} className="text-sm text-white/80 hover:text-white">
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/auth?mode=register&role=traveller" className={buttonStyles('secondary', 'sm')}>
+                  Sign up
+                </Link>
+                <Link to="/auth?mode=login" className="text-sm font-medium text-white/80 hover:text-white">
+                  Log in
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}

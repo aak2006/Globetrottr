@@ -1,36 +1,30 @@
-
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
-type BadgeVariant =
-  | 'default'
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
+export type BadgeVariant =
+  | 'default' | 'success' | 'warning' | 'danger' | 'info' | 'navy' | 'outline' | 'plain'
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant
 }
 
 const badgeStyles: Record<BadgeVariant, string> = {
-  default: 'bg-gray-100 text-gray-700',
-  success: 'bg-green-100 text-green-700',
-  warning: 'bg-orange-100 text-amber-900',
-  danger: 'bg-red-100 text-red-700',
-  info: 'bg-brand-100 text-brand-700',
+  default: 'bg-stone-100 text-stone-700 border-stone-200',
+  success: 'bg-sage text-cream border-sage',
+  warning: 'bg-sun text-navy border-sun-dark',
+  danger: 'bg-flame/10 text-flame-dark border-flame/40',
+  info: 'bg-sky/10 text-navy border-sky/40',
+  navy: 'bg-navy text-cream border-navy',
+  outline: 'bg-transparent text-navy border-navy/40 border-dashed',
+  // no colours: use with className so overrides never fight a default
+  plain: '',
 }
 
-export default function Badge({
-  variant = 'default',
-  className,
-  children,
-  ...props
-}: BadgeProps) {
+export default function Badge({ variant = 'default', className, children, ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium tracking-wide',
         badgeStyles[variant],
         className,
       )}
