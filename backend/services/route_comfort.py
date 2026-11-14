@@ -13,9 +13,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ai.comfort.service import get_comfort_report
+from ai.comfort.service import get_detailed_comfort_report, rank_and_recommend_routes
 from services.places import get_places_config, search_places
 from services.routing import (
+    get_route_alternatives_between_points,
     get_route_between_points,
     is_valid_coordinate,
 )
@@ -417,6 +418,49 @@ def _fetch_osrm_route_reusing_service(
     }
 
 
+def _fetch_osrm_routes_reusing_service(
+    origin: Dict[str, Any],
+    destination: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    """Retrieve all OSRM route alternatives using backend/services/routing.py."""
+    osrm_res = get_route_between_points(origin=origin, destination=destination)
+    if not osrm_res.get("available"):
+        reason = osrm_res.get("reason")
+        status_code = 503 if reason == "service_unavailable" else 502 if reason == "invalid_route_geometry" else 404
+        raise RouteComfortError(
+            osrm_res.get("message") or "OSRM routing service is unavailable.",
+            status_code=status_code,
+        )
+
+    raw_list = osrm_res.get("routes")
+    if not raw_list:
+        raw_list = [{
+            "route_id": "route_1",
+            "distance_km": osrm_res["distance_km"],
+            "duration_minutes": osrm_res["duration_minutes"],
+            "geometry": osrm_res.get("geometry") or [],
+        }]
+
+    routes_out: List[Dict[str, Any]] = []
+    for idx, route in enumerate(raw_list, start=1):
+        points = [(pt["lat"], pt["lon"]) for pt in route.get("geometry") or []]
+        if len(points) < 2:
+            continue
+        routes_out.append({
+            "route_id": route.get("route_id") or f"route_{idx}",
+            "provider": "osrm",
+            "distance_km": float(route["distance_km"]),
+            "duration_min": float(route["duration_minutes"]),
+            "coordinates": route.get("coordinates") or [[lon, lat] for lat, lon in points],
+            "geometry_points": route.get("geometry") or [{"lat": lat, "lon": lon} for lat, lon in points],
+            "points": points,
+        })
+
+    if not routes_out:
+        raise RouteComfortError("OSRM route geometry contained fewer than 2 valid points.", status_code=502)
+    return routes_out
+
+
 def fetch_elevation(
     pts: List[Tuple[float, float]],
     elevation_provider: str,
@@ -580,13 +624,78 @@ def analyze_route_comfort(
             return out
 
     if clean_provider == "google":
-        rt = _fetch_google_route(o, d, config["google_api_key"], config["timeout"])
+        single_rt = _fetch_google_route(o, d, config["google_api_key"], config["timeout"])
+        raw_routes = [{
+            "route_id": "route_1",
+            "provider": "google",
+            "distance_km": single_rt["distance_km"],
+            "duration_min": single_rt["duration_min"],
+            "coordinates": [[lon, lat] for lat, lon in single_rt["points"]],
+            "geometry_points": [{"lat": lat, "lon": lon} for lat, lon in single_rt["points"]],
+            "points": single_rt["points"],
+        }]
     else:
-        rt = _fetch_osrm_route_reusing_service(o, d)
+        raw_routes = _fetch_osrm_routes_reusing_service(o, d)
 
-    pts = rt["points"]
-    length_km = path_length_km(pts)
     warnings: List[str] = []
+    analyzed_routes: List[Dict[str, Any]] = []
+    for item in raw_routes:
+        route_pts = item["points"]
+        if len(route_pts) < 3:
+            raise RouteComfortError(
+                f"Route {item['route_id']} geometry contained fewer than 3 points for comfort analysis.",
+                status_code=502,
+            )
+        try:
+            comfort_points = [{"lat": float(lat), "lon": float(lon)} for lat, lon in route_pts]
+            bundle = get_detailed_comfort_report(comfort_points, sensitivity=clean_sens)
+            report = bundle["comfort_report"]
+        except Exception as err:
+            raise RouteComfortError(
+                f"Comfort analyzer failed for {item['route_id']}: {str(err)}",
+                status_code=503,
+            ) from err
+
+        analyzed_routes.append({
+            "route_id": item["route_id"],
+            "provider": item["provider"],
+            "distance_km": round(item["distance_km"], 2),
+            "duration_minutes": round(item["duration_min"], 1),
+            "coordinates": item["coordinates"],
+            "geometry": item["geometry_points"],
+            "comfort_score": bundle.get("comfort_score"),
+            "risk_level": report.get("risk_level"),
+            "risk_score": report.get("risk_score"),
+            "curvature_degrees_per_km": bundle.get("curvature_degrees_per_km"),
+            "sharp_turn_count": bundle.get("sharp_turn_count", 0),
+            "sharp_turns": bundle.get("sharp_turns", []),
+            "winding_sections_count": bundle.get("winding_sections_count", 0),
+            "winding_sections": bundle.get("winding_sections", []),
+            "comfort_report": report,
+            "_points": route_pts,
+        })
+
+    ranking_result = rank_and_recommend_routes(analyzed_routes, sensitivity=clean_sens)
+    ranked_routes = ranking_result["ranked_routes"]
+    recommended_route_id = ranking_result["recommended_route_id"]
+    recommended_item = next(
+        (r for r in ranked_routes if r["route_id"] == recommended_route_id),
+        ranked_routes[0],
+    )
+
+    # Strip internal _points helper from serialized route items
+    public_routes: List[Dict[str, Any]] = []
+    for r in ranked_routes:
+        clean_r = {k: v for k, v in r.items() if k != "_points"}
+        public_routes.append(clean_r)
+
+    pts = recommended_item["_points"]
+    rt = {
+        "provider": recommended_item["provider"],
+        "distance_km": recommended_item["distance_km"],
+        "duration_min": recommended_item["duration_minutes"],
+    }
+    length_km = path_length_km(pts)
 
     elev_pts = sample_along(pts, n_elev)
     elevs, elev_warn = fetch_elevation(elev_pts, resolved_elev_provider, config)
@@ -613,17 +722,12 @@ def analyze_route_comfort(
         sensitivity=clean_sens,
     )
 
-    comfort_report = None
-    if len(pts) >= 3:
-        try:
-            comfort_points = [{"lat": float(lat), "lon": float(lon)} for lat, lon in pts]
-            comfort_report = get_comfort_report(comfort_points, sensitivity=clean_sens)
-        except ValueError:
-            comfort_report = None
+    comfort_report = recommended_item.get("comfort_report")
 
     report_fields = comfort_report or {
         "risk_level": None,
         "risk_score": None,
+        "comfort_score": None,
         "route_distance_km": round(rt["distance_km"], 2),
         "curvature_summary": None,
         "traveller_sensitivity": clean_sens,
@@ -649,6 +753,7 @@ def analyze_route_comfort(
         "road_surface": surf,
         "motion_sickness": motion_comfort,
         "comfort_report": comfort_report,
+        "comfort_score": report_fields.get("comfort_score"),
         "risk_level": report_fields["risk_level"],
         "risk_score": report_fields["risk_score"],
         "route_distance_km": report_fields["route_distance_km"],
@@ -656,6 +761,12 @@ def analyze_route_comfort(
         "traveller_sensitivity": report_fields["traveller_sensitivity"],
         "comfort_suggestions": report_fields["comfort_suggestions"],
         "analysis_source": report_fields["analysis_source"],
+        "routes": public_routes,
+        "route_count": len(public_routes),
+        "route_ranking": ranking_result["route_ranking"],
+        "recommended_route_id": recommended_route_id,
+        "recommendation_reason": ranking_result["recommendation_reason"],
+        "single_route_only": ranking_result["single_route_only"],
         "warnings": warnings,
         "notes": [
             "Bumpiness is never inferred from curvature or elevation.",

@@ -5,6 +5,13 @@ import math
 # Demonstration thresholds, not clinical standards.
 LOW_THRESHOLD = 30
 MEDIUM_THRESHOLD = 90
+SHARP_TURN_DEGREES = 45.0
+WINDING_WINDOW_TURNS = 3
+SENSITIVITY_MULTIPLIERS = {
+    "low": 0.75,
+    "medium": 1.0,
+    "high": 1.35,
+}
 
 
 def haversine_distance(point1, point2):
@@ -87,9 +94,11 @@ def analyse_route(route_points, sensitivity="medium"):
         if not -90 <= lat <= 90 or not -180 <= lng <= 180:
             raise ValueError("GPS coordinates are out of range.")
 
-    total_distance = 0
-    total_heading_change = 0
+    total_distance = 0.0
+    total_heading_change = 0.0
     bearings = []
+    segment_distances = []
+    turn_points = []
 
     for i in range(len(route_points) - 1):
         distance = haversine_distance(
@@ -104,14 +113,79 @@ def analyse_route(route_points, sensitivity="medium"):
                     route_points[i], route_points[i + 1]
                 )
             )
+            segment_distances.append(distance)
+            turn_points.append(route_points[i + 1])
 
     if total_distance <= 0:
         raise ValueError("Route distance must be greater than zero.")
 
+    sharp_turns = []
+    turn_angles = []
     for i in range(len(bearings) - 1):
-        total_heading_change += heading_change(
-            bearings[i], bearings[i + 1]
-        )
+        delta = heading_change(bearings[i], bearings[i + 1])
+        total_heading_change += delta
+        turn_angles.append(delta)
+        if delta >= SHARP_TURN_DEGREES:
+            pt = turn_points[i]
+            sharp_turns.append({
+                "lat": pt["lat"],
+                "lon": pt["lng"],
+                "angle_degrees": round(delta, 1),
+            })
+
+    # Detect contiguous winding sections using a sliding window over turns.
+    winding_sections = []
+    if len(turn_angles) >= WINDING_WINDOW_TURNS:
+        in_winding = False
+        sec_start_idx = 0
+        sec_heading = 0.0
+        sec_dist = 0.0
+        sec_turns = 0
+
+        for i in range(len(turn_angles) - WINDING_WINDOW_TURNS + 1):
+            win_heading = sum(turn_angles[i:i + WINDING_WINDOW_TURNS])
+            win_dist = sum(segment_distances[i:i + WINDING_WINDOW_TURNS + 1])
+            win_curv = win_heading / max(win_dist, 0.05)
+            win_sharp = sum(1 for a in turn_angles[i:i + WINDING_WINDOW_TURNS] if a >= SHARP_TURN_DEGREES)
+            is_win_winding = win_curv >= MEDIUM_THRESHOLD or win_sharp >= 2
+
+            if is_win_winding:
+                if not in_winding:
+                    in_winding = True
+                    sec_start_idx = i
+                    sec_heading = turn_angles[i]
+                    sec_dist = segment_distances[i]
+                    sec_turns = 1
+                else:
+                    sec_heading += turn_angles[i]
+                    sec_dist += segment_distances[i]
+                    sec_turns += 1
+            elif in_winding:
+                end_idx = min(i + WINDING_WINDOW_TURNS - 1, len(route_points) - 1)
+                sec_dist = max(sec_dist, 0.01)
+                winding_sections.append({
+                    "start_lat": route_points[sec_start_idx]["lat"],
+                    "start_lon": route_points[sec_start_idx]["lng"],
+                    "end_lat": route_points[end_idx]["lat"],
+                    "end_lon": route_points[end_idx]["lng"],
+                    "distance_km": round(sec_dist, 2),
+                    "turn_count": sec_turns,
+                    "avg_curvature_deg_per_km": round(sec_heading / sec_dist, 1),
+                })
+                in_winding = False
+
+        if in_winding:
+            end_idx = len(route_points) - 1
+            sec_dist = max(sec_dist, 0.01)
+            winding_sections.append({
+                "start_lat": route_points[sec_start_idx]["lat"],
+                "start_lon": route_points[sec_start_idx]["lng"],
+                "end_lat": route_points[end_idx]["lat"],
+                "end_lon": route_points[end_idx]["lng"],
+                "distance_km": round(sec_dist, 2),
+                "turn_count": sec_turns,
+                "avg_curvature_deg_per_km": round(sec_heading / sec_dist, 1),
+            })
 
     curvature = total_heading_change / total_distance
 
@@ -130,6 +204,13 @@ def analyse_route(route_points, sensitivity="medium"):
         elif risk == "medium":
             risk = "high"
 
+    # Transparent sensitivity-adjusted comfort score (0-100, higher = smoother).
+    sharp_density = len(sharp_turns) / max(total_distance, 0.5)
+    raw_penalty = curvature * 0.45 + sharp_density * 8.0
+    scaled_penalty = raw_penalty * SENSITIVITY_MULTIPLIERS[sensitivity]
+    comfort_score = round(max(5.0, min(100.0, 100.0 - scaled_penalty)), 1)
+    risk_score = round(100.0 - comfort_score, 1)
+
     return {
         "distance_km": round(total_distance, 2),
         "total_heading_change_degrees": round(
@@ -138,8 +219,14 @@ def analyse_route(route_points, sensitivity="medium"):
         "curvature_degrees_per_km": round(curvature, 2),
         "sensitivity": sensitivity,
         "comfort_risk": risk,
+        "comfort_score": comfort_score,
+        "risk_score": risk_score,
+        "sharp_turn_count": len(sharp_turns),
+        "sharp_turns": sharp_turns[:25],
+        "winding_sections_count": len(winding_sections),
+        "winding_sections": winding_sections[:10],
         "risk_method": (
-            "Heading change per kilometre with a one-level "
-            "adjustment for high traveller sensitivity."
+            "Heading change per kilometre and sharp-turn density with "
+            "traveller-sensitivity adjustment (non-medical estimate)."
         ),
     }

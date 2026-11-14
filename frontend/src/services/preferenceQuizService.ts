@@ -14,6 +14,7 @@ const PENDING_COMFORT_KEY = 'globetrottr_pending_comfort'
 export const defaultComfortSettings: ComfortSettings = {
   motion_alerts_enabled: true,
   preferred_seat: 'front',
+  motion_sensitivity: 'medium',
 }
 
 function readJson<T>(key: string): T | null {
@@ -38,6 +39,7 @@ function pickComfort(p: Partial<TravellerPreferences> | null | undefined): Parti
   const out: Partial<ComfortSettings> = {}
   if (typeof p.motion_alerts_enabled === 'boolean') out.motion_alerts_enabled = p.motion_alerts_enabled
   if (p.preferred_seat) out.preferred_seat = p.preferred_seat
+  if (p.motion_sensitivity) out.motion_sensitivity = p.motion_sensitivity
   return out
 }
 

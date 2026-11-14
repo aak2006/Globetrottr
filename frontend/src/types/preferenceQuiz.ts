@@ -65,6 +65,7 @@ export interface TravellerPreferences {
   // Schema extension agreed with backend: same preferences endpoint, no separate settings API.
   motion_alerts_enabled?: boolean
   preferred_seat?: SeatPreference
+  motion_sensitivity?: 'low' | 'medium' | 'high'
 }
 
 export type SeatPreference = 'front' | 'middle' | 'rear'
@@ -72,6 +73,7 @@ export type SeatPreference = 'front' | 'middle' | 'rear'
 export interface ComfortSettings {
   motion_alerts_enabled: boolean
   preferred_seat: SeatPreference
+  motion_sensitivity?: 'low' | 'medium' | 'high'
 }
 
 export interface TravellerPreferenceSubmission {

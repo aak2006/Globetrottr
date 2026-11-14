@@ -138,6 +138,7 @@ def get_route_between_points(
         "overview": "full",
         "geometries": "geojson",
         "steps": "false",
+        "alternatives": "true",
     }
 
     try:
@@ -192,6 +193,29 @@ def get_route_between_points(
         except ValueError:
             comfort = None
 
+    parsed_routes: List[Dict[str, Any]] = []
+    for idx, alt_route in enumerate(payload["routes"][:3], start=1):
+        alt_dist = alt_route.get("distance")
+        alt_dur = alt_route.get("duration")
+        alt_coords = (alt_route.get("geometry") or {}).get("coordinates") or []
+        alt_coord_pairs = [
+            [float(pt[0]), float(pt[1])]
+            for pt in alt_coords
+            if isinstance(pt, (list, tuple)) and len(pt) >= 2
+        ]
+        alt_geom = [{"lat": pt[1], "lon": pt[0]} for pt in alt_coord_pairs]
+        if alt_dist is None or alt_dur is None or len(alt_geom) < 2:
+            continue
+        parsed_routes.append({
+            "route_id": f"route_{idx}",
+            "distance_meters": round(float(alt_dist), 1),
+            "distance_km": round(float(alt_dist) / 1000.0, 2),
+            "duration_seconds": round(float(alt_dur), 1),
+            "duration_minutes": round(float(alt_dur) / 60.0, 1),
+            "coordinates": alt_coord_pairs,
+            "geometry": alt_geom,
+        })
+
     return {
         "status": "ok",
         "available": True,
@@ -205,6 +229,139 @@ def get_route_between_points(
         "duration_minutes": round(float(duration_seconds) / 60.0, 1),
         "geometry": geometry,
         "comfort": comfort,
+        "routes": parsed_routes,
+    }
+
+
+def get_route_alternatives_between_points(
+    origin: Dict[str, Any],
+    destination: Dict[str, Any],
+    base_url: Optional[str] = None,
+    profile: Optional[str] = None,
+    max_alternatives: int = 3,
+) -> Dict[str, Any]:
+    """
+    Retrieve all available road route alternatives from OSRM between two coordinates.
+    Never fabricates alternatives: if OSRM returns 1 route, returns 1 route.
+    """
+    lat1 = origin.get("latitude")
+    lon1 = origin.get("longitude")
+    lat2 = destination.get("latitude")
+    lon2 = destination.get("longitude")
+
+    if lat1 is None or lon1 is None or lat2 is None or lon2 is None:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "missing_coordinates",
+            "message": "Road routing is unavailable because one or more locations are missing coordinates.",
+            "routes": [],
+        }
+
+    if not is_valid_coordinate(lat1, lon1) or not is_valid_coordinate(lat2, lon2):
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "invalid_coordinates",
+            "message": "Road routing is unavailable because one or more coordinates are out of range or invalid.",
+            "routes": [],
+        }
+
+    config = get_osrm_config()
+    resolved_base_url = (base_url if base_url is not None else config["base_url"]).rstrip("/")
+    resolved_profile = profile or config["profile"]
+
+    if not resolved_base_url:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "routing_not_configured",
+            "message": "OSRM_BASE_URL is not configured.",
+            "routes": [],
+        }
+
+    url = (
+        f"{resolved_base_url}/route/v1/{resolved_profile}/"
+        f"{float(lon1)},{float(lat1)};{float(lon2)},{float(lat2)}"
+    )
+    params = {
+        "overview": "full",
+        "geometries": "geojson",
+        "steps": "false",
+        "alternatives": "true",
+    }
+
+    try:
+        response = httpx.get(
+            url,
+            params=params,
+            headers={"User-Agent": config["user_agent"]},
+            timeout=config["timeout"],
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except Exception as error:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "service_unavailable",
+            "message": f"Routing service is currently unavailable: {str(error)}",
+            "routes": [],
+        }
+
+    if not isinstance(payload, dict) or payload.get("code") != "Ok" or not payload.get("routes"):
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "no_route_found",
+            "message": "OSRM could not find a valid road route between the provided coordinates.",
+            "routes": [],
+        }
+
+    parsed_routes: List[Dict[str, Any]] = []
+    for idx, route in enumerate(payload["routes"][:max_alternatives], start=1):
+        distance_meters = route.get("distance")
+        duration_seconds = route.get("duration")
+        raw_coords = (route.get("geometry") or {}).get("coordinates") or []
+        coordinates = [
+            [float(pt[0]), float(pt[1])]
+            for pt in raw_coords
+            if isinstance(pt, (list, tuple)) and len(pt) >= 2
+        ]
+        geometry = [
+            {"lat": pt[1], "lon": pt[0]}
+            for pt in coordinates
+        ]
+        if distance_meters is None or duration_seconds is None or len(geometry) < 2:
+            continue
+
+        parsed_routes.append({
+            "route_id": f"route_{idx}",
+            "distance_meters": round(float(distance_meters), 1),
+            "distance_km": round(float(distance_meters) / 1000.0, 2),
+            "duration_seconds": round(float(duration_seconds), 1),
+            "duration_minutes": round(float(duration_seconds) / 60.0, 1),
+            "coordinates": coordinates,
+            "geometry": geometry,
+        })
+
+    if not parsed_routes:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "reason": "invalid_route_geometry",
+            "message": "OSRM returned route alternatives without valid distance, duration, or geometry.",
+            "routes": [],
+        }
+
+    return {
+        "status": "ok",
+        "available": True,
+        "reason": None,
+        "message": "Routes calculated successfully.",
+        "origin": origin,
+        "destination": destination,
+        "routes": parsed_routes,
     }
 
 

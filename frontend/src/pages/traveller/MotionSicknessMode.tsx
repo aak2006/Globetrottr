@@ -1,9 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { AlertBanner, Card, Badge, Button, Input, Spinner } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { defaultComfortSettings, preferenceQuizService } from '../../services/preferenceQuizService'
-import { routingService, type RouteComfortApiResponse } from '../../services/routingService'
+import {
+  routingService,
+  type AnalyzedRouteAlternative,
+  type RouteComfortApiResponse,
+} from '../../services/routingService'
 import type { ComfortSettings, SeatPreference } from '../../types/preferenceQuiz'
+
+function FitRouteBounds({ positions }: { positions: [number, number][] }) {
+  const map = useMap()
+  useEffect(() => {
+    if (positions.length >= 2) {
+      map.fitBounds(L.latLngBounds(positions), { padding: [28, 28] })
+    }
+  }, [map, positions])
+  return null
+}
 
 const WINDING_ROAD_SECTORS = [
   {
@@ -57,23 +74,29 @@ export default function MotionSicknessMode() {
   const [originQuery, setOriginQuery] = useState('Munnar, Kerala')
   const [destinationQuery, setDestinationQuery] = useState('Top Station, Munnar')
   const [comfortResult, setComfortResult] = useState<RouteComfortApiResponse | null>(null)
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null)
   const [comfortLoading, setComfortLoading] = useState(false)
   const [comfortError, setComfortError] = useState<string | null>(null)
   const motionAlertsEnabled = settings.motion_alerts_enabled
   const preferredSeat = settings.preferred_seat
 
-  const runLiveComfortCheck = async () => {
+  const runLiveComfortCheck = async (overrideSensitivity?: 'low' | 'medium' | 'high') => {
+    const activeSensitivity = overrideSensitivity ?? sensitivity
     setComfortLoading(true)
     setComfortError(null)
     try {
       const res = await routingService.analyzeComfort({
         origin: originQuery.trim(),
         destination: destinationQuery.trim(),
-        sensitivity,
+        sensitivity: activeSensitivity,
       })
       setComfortResult(res)
+      const initialRouteId =
+        res.recommended_route_id ?? res.routes?.[0]?.route_id ?? null
+      setSelectedRouteId(initialRouteId)
     } catch (err) {
       setComfortResult(null)
+      setSelectedRouteId(null)
       setComfortError(
         err instanceof Error
           ? err.message
@@ -88,7 +111,11 @@ export default function MotionSicknessMode() {
   useEffect(() => {
     let active = true
     preferenceQuizService.getComfortSettings().then((s) => {
-      if (active) setSettings(s)
+      if (!active) return
+      setSettings(s)
+      if (s.motion_sensitivity) {
+        setSensitivity(s.motion_sensitivity)
+      }
     })
     return () => {
       active = false
@@ -106,6 +133,39 @@ export default function MotionSicknessMode() {
       setSaveState('error')
     }
   }
+
+  const routes: AnalyzedRouteAlternative[] = useMemo(
+    () => comfortResult?.routes ?? [],
+    [comfortResult],
+  )
+
+  const selectedRoute: AnalyzedRouteAlternative | null = useMemo(() => {
+    if (!routes.length) return null
+    return (
+      routes.find((r) => r.route_id === selectedRouteId) ??
+      routes.find((r) => r.route_id === comfortResult?.recommended_route_id) ??
+      routes[0]
+    )
+  }, [routes, selectedRouteId, comfortResult?.recommended_route_id])
+
+  const selectedPositions: [number, number][] = useMemo(
+    () => (selectedRoute?.geometry ?? []).map((pt) => [pt.lat, pt.lon]),
+    [selectedRoute],
+  )
+
+  const handleSensitivityChange = (level: 'low' | 'medium' | 'high') => {
+    setSensitivity(level)
+    void save({ motion_sensitivity: level })
+    if (comfortResult && originQuery.trim() && destinationQuery.trim()) {
+      void runLiveComfortCheck(level)
+    }
+  }
+
+  const displayedReport = selectedRoute?.comfort_report ?? comfortResult?.comfort_report ?? null
+  const displayedRiskLevel = selectedRoute?.risk_level ?? comfortResult?.risk_level ?? 'unknown'
+  const displayedComfortScore = selectedRoute?.comfort_score ?? comfortResult?.comfort_score ?? null
+  const displayedDistanceKm = selectedRoute?.distance_km ?? comfortResult?.route_distance_km
+  const displayedDurationMin = selectedRoute?.duration_minutes ?? comfortResult?.route.duration_min
 
   return (
     <div className="space-y-8">
@@ -177,7 +237,7 @@ export default function MotionSicknessMode() {
                 key={level}
                 type="button"
                 aria-pressed={sensitivity === level}
-                onClick={() => setSensitivity(level)}
+                onClick={() => handleSensitivityChange(level)}
                 className={cn(
                   'rounded-full border px-3.5 py-1.5 text-sm font-medium capitalize transition-colors',
                   sensitivity === level
@@ -221,7 +281,7 @@ export default function MotionSicknessMode() {
 
         <div className="flex items-center gap-3">
           <Button
-            onClick={runLiveComfortCheck}
+            onClick={() => runLiveComfortCheck()}
             disabled={comfortLoading || !originQuery.trim() || !destinationQuery.trim()}
           >
             {comfortLoading ? 'Analysing route…' : 'Analyse Route Comfort'}
@@ -236,43 +296,217 @@ export default function MotionSicknessMode() {
         )}
 
         {comfortResult && (
-          <div className="space-y-3 rounded-xl border border-navy/10 bg-cream/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant={
-                    comfortResult.risk_level === 'high'
-                      ? 'danger'
-                      : comfortResult.risk_level === 'medium'
-                        ? 'warning'
-                        : 'success'
-                  }
-                >
-                  Risk: {comfortResult.risk_level ?? 'unknown'}
-                </Badge>
-                <Badge variant="outline">
-                  Sensitivity: {comfortResult.traveller_sensitivity}
-                </Badge>
-                <Badge variant="navy">
-                  Source: {comfortResult.analysis_source}
-                </Badge>
+          <div className="space-y-4">
+            {/* Recommendation explanation */}
+            {comfortResult.recommendation_reason && (
+              <div className="rounded-xl border border-sage/30 bg-mint/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="success">
+                      Recommended: {comfortResult.recommended_route_id ?? 'route_1'}
+                    </Badge>
+                    <Badge variant="outline">
+                      Sensitivity: {comfortResult.traveller_sensitivity}
+                    </Badge>
+                    {comfortResult.single_route_only && (
+                      <Badge variant="default">Single OSRM route available</Badge>
+                    )}
+                  </div>
+                  <span className="text-xs font-medium text-ink/70">
+                    {comfortResult.route_count ?? routes.length} route
+                    {(comfortResult.route_count ?? routes.length) === 1 ? '' : 's'} evaluated
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-navy font-medium">
+                  {comfortResult.recommendation_reason}
+                </p>
               </div>
-              <span className="text-xs font-medium text-ink/70">
-                {comfortResult.route_distance_km} km · {comfortResult.route.duration_min} min
-              </span>
+            )}
+
+            {/* Route alternatives comparison cards */}
+            {routes.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-navy/80">
+                  Available OSRM Route Alternatives (click to inspect &amp; highlight on map)
+                </p>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {routes.map((route) => {
+                    const isSelected = selectedRoute?.route_id === route.route_id
+                    return (
+                      <button
+                        key={route.route_id}
+                        type="button"
+                        onClick={() => setSelectedRouteId(route.route_id)}
+                        className={cn(
+                          'rounded-xl border p-3.5 text-left transition-all',
+                          isSelected
+                            ? 'border-navy bg-cream shadow-sm ring-1 ring-navy/20'
+                            : 'border-navy/15 bg-white hover:border-navy/40',
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-navy">
+                            #{route.rank} · {route.route_id}
+                          </span>
+                          {route.is_recommended && (
+                            <Badge variant="success">Recommended</Badge>
+                          )}
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink/75">
+                          <span className="font-semibold text-navy">{route.distance_km} km</span>
+                          <span>·</span>
+                          <span>{route.duration_minutes} min</span>
+                          {route.comfort_score != null && (
+                            <>
+                              <span>·</span>
+                              <span className="font-semibold text-sage-dark">
+                                Comfort {route.comfort_score}/100
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={
+                              route.risk_level === 'high'
+                                ? 'danger'
+                                : route.risk_level === 'medium'
+                                  ? 'warning'
+                                  : 'success'
+                            }
+                          >
+                            Risk: {route.risk_level ?? 'unknown'}
+                          </Badge>
+                          <Badge variant="outline">
+                            {route.sharp_turn_count} sharp turn{route.sharp_turn_count === 1 ? '' : 's'}
+                          </Badge>
+                          <Badge variant="outline">
+                            {route.winding_sections_count} winding section
+                            {route.winding_sections_count === 1 ? '' : 's'}
+                          </Badge>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Selected route map */}
+            {selectedPositions.length >= 2 && (
+              <div className="overflow-hidden rounded-xl border border-navy/15">
+                <MapContainer
+                  center={selectedPositions[0]}
+                  zoom={12}
+                  className="h-64 w-full z-0"
+                  scrollWheelZoom={false}
+                >
+                  <TileLayer
+                    attribution="&copy; OpenStreetMap contributors"
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <FitRouteBounds positions={selectedPositions} />
+                  {routes.map((route) => {
+                    if (route.route_id === selectedRoute?.route_id) return null
+                    const pts: [number, number][] = route.geometry.map((p) => [p.lat, p.lon])
+                    if (pts.length < 2) return null
+                    return (
+                      <Polyline
+                        key={route.route_id}
+                        positions={pts}
+                        pathOptions={{ color: '#64748b', weight: 3, opacity: 0.45, dashArray: '6 6' }}
+                      />
+                    )
+                  })}
+                  <Polyline
+                    positions={selectedPositions}
+                    pathOptions={{ color: '#124076', weight: 5, opacity: 0.9 }}
+                  />
+                  <CircleMarker
+                    center={selectedPositions[0]}
+                    radius={7}
+                    pathOptions={{ color: '#52745B', fillColor: '#52745B', fillOpacity: 1 }}
+                  >
+                    <Popup>Origin: {comfortResult.origin.name ?? originQuery}</Popup>
+                  </CircleMarker>
+                  <CircleMarker
+                    center={selectedPositions[selectedPositions.length - 1]}
+                    radius={7}
+                    pathOptions={{ color: '#FF4B0B', fillColor: '#FF4B0B', fillOpacity: 1 }}
+                  >
+                    <Popup>Destination: {comfortResult.destination.name ?? destinationQuery}</Popup>
+                  </CircleMarker>
+                </MapContainer>
+              </div>
+            )}
+
+            {/* Selected route comfort report details */}
+            <div className="space-y-3 rounded-xl border border-navy/10 bg-cream/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedRoute && (
+                    <Badge variant="navy">{selectedRoute.route_id}</Badge>
+                  )}
+                  <Badge
+                    variant={
+                      displayedRiskLevel === 'high'
+                        ? 'danger'
+                        : displayedRiskLevel === 'medium'
+                          ? 'warning'
+                          : 'success'
+                    }
+                  >
+                    Risk: {displayedRiskLevel}
+                  </Badge>
+                  {displayedComfortScore != null && (
+                    <Badge variant="success">
+                      Comfort Score: {displayedComfortScore}/100
+                    </Badge>
+                  )}
+                  <Badge variant="outline">
+                    Sensitivity: {displayedReport?.traveller_sensitivity ?? comfortResult.traveller_sensitivity}
+                  </Badge>
+                  <Badge variant="navy">
+                    Source: {displayedReport?.analysis_source ?? comfortResult.analysis_source}
+                  </Badge>
+                </div>
+                <span className="text-xs font-medium text-ink/70">
+                  {displayedDistanceKm} km · {displayedDurationMin} min
+                </span>
+              </div>
+
+              {(displayedReport?.curvature_summary ?? comfortResult.curvature_summary) && (
+                <p className="text-sm text-navy font-medium">
+                  {displayedReport?.curvature_summary ?? comfortResult.curvature_summary}
+                </p>
+              )}
+
+              {selectedRoute && (
+                <p className="text-xs text-ink/70">
+                  Detected {selectedRoute.sharp_turn_count} sharp turn
+                  {selectedRoute.sharp_turn_count === 1 ? '' : 's'} and{' '}
+                  {selectedRoute.winding_sections_count} winding section
+                  {selectedRoute.winding_sections_count === 1 ? '' : 's'} along{' '}
+                  {selectedRoute.route_id}.
+                </p>
+              )}
+
+              {(displayedReport?.comfort_suggestions ?? comfortResult.comfort_suggestions).length > 0 && (
+                <ul className="list-disc space-y-1 pl-5 text-sm text-ink/80 marker:text-sage">
+                  {(displayedReport?.comfort_suggestions ?? comfortResult.comfort_suggestions).map(
+                    (suggestion, idx) => (
+                      <li key={idx}>{suggestion}</li>
+                    ),
+                  )}
+                </ul>
+              )}
+
+              {comfortResult.warnings.length > 0 && (
+                <p className="text-xs text-ink/60">
+                  Note: {comfortResult.warnings.join(' ')}
+                </p>
+              )}
             </div>
-
-            {comfortResult.curvature_summary && (
-              <p className="text-sm text-navy font-medium">{comfortResult.curvature_summary}</p>
-            )}
-
-            {comfortResult.comfort_suggestions.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5 text-sm text-ink/80 marker:text-sage">
-                {comfortResult.comfort_suggestions.map((suggestion, idx) => (
-                  <li key={idx}>{suggestion}</li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
       </Card>

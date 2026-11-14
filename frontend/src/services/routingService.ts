@@ -13,6 +13,35 @@ export interface LatLonPoint {
   lon: number
 }
 
+export interface AnalyzedRouteAlternative {
+  route_id: string
+  provider: string
+  rank: number
+  is_recommended: boolean
+  ranking_score?: number
+  distance_km: number
+  duration_minutes: number
+  coordinates: [number, number][]
+  geometry: LatLonPoint[]
+  comfort_score: number | null
+  risk_level: 'low' | 'medium' | 'high' | null
+  risk_score: number | null
+  curvature_degrees_per_km: number | null
+  sharp_turn_count: number
+  sharp_turns: { lat: number; lon: number; angle_degrees: number }[]
+  winding_sections_count: number
+  winding_sections: {
+    start_lat: number
+    start_lon: number
+    end_lat: number
+    end_lon: number
+    distance_km: number
+    turn_count: number
+    avg_curvature_deg_per_km: number
+  }[]
+  comfort_report: ComfortReportSummary | null
+}
+
 export interface RouteComfortApiResponse extends ComfortReportSummary {
   retrieved_at_utc: string
   cached: boolean
@@ -33,7 +62,14 @@ export interface RouteComfortApiResponse extends ComfortReportSummary {
     } | null
     elevation_provider?: string | null
   }
+  comfort_score?: number | null
   comfort_report: ComfortReportSummary | null
+  routes?: AnalyzedRouteAlternative[]
+  route_count?: number
+  route_ranking?: string[]
+  recommended_route_id?: string
+  recommendation_reason?: string
+  single_route_only?: boolean
   warnings: string[]
 }
 
