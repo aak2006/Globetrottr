@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Globetrottr Itinerary Generation Response",
+  "description": "Validates the three AI-generated itinerary options.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["trip_id", "options"],
+  "properties": {
+    "trip_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/itineraryOption"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "style": {
+                "const": "relaxed"
+              }
+            },
+            "required": ["style"]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "style": {
+                "const": "balanced"
+              }
+            },
+            "required": ["style"]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "style": {
+                "const": "adventure"
+              }
+            },
+            "required": ["style"]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "itineraryOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "option_id",
+        "trip_id",
+        "style",
+        "status",
+        "summary",
+        "days"
+      ],
+      "properties": {
+        "option_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trip_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "type": "string",
+          "enum": ["relaxed", "balanced", "adventure"]
+        },
+        "status": {
+          "type": "string",
+          "const": "pending_approval"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "days": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/day"
+          }
+        }
+      }
+    },
+    "day": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day_number", "activities"],
+      "properties": {
+        "day_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          }
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activity_id",
+        "name",
+        "description",
+        "location",
+        "duration",
+        "category",
+        "is_fixed",
+        "is_optional",
+        "walking_level",
+        "start_time",
+        "end_time"
+      ],
+      "properties": {
+        "activity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "is_fixed": {
+          "type": "boolean"
+        },
+        "is_optional": {
+          "type": "boolean"
+        },
+        "walking_level": {
+          "type": "string",
+          "enum": ["easy", "moderate", "strenuous"]
+        },
+        "start_time": {
+          "type": ["string", "null"],
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "end_time": {
+          "type": ["string", "null"],
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "latitude", "longitude"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "latitude": {
+          "type": ["number", "null"],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": ["number", "null"],
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    }
+  }
+}

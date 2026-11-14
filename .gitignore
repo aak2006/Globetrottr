@@ -1,0 +1,4 @@
+.env
+__pycache__/
+*.py[cod]
+ai_ml/sample_data/generated_itineraries.json

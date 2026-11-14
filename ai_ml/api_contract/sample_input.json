@@ -1,0 +1,83 @@
+{
+  "trip_details": {
+    "trip_id": "MUNNAR-DEMO-001",
+    "title": "Munnar 3-Day Group Trip",
+    "destination": "Munnar, Kerala, India",
+    "duration_days": 3,
+    "travel_dates": null
+  },
+  "master_itinerary": {
+    "activities": [
+      {
+        "activity_id": "M001",
+        "name": "Tea Museum",
+        "description": "Explore the history of tea production.",
+        "location": {
+          "name": "Tea Museum, Munnar",
+          "latitude": 10.0955,
+          "longitude": 77.0507
+        },
+        "duration_minutes": 90,
+        "category": "sightseeing",
+        "interest_tags": ["history", "culture", "nature"],
+        "intensity": "low",
+        "is_fixed": false
+      },
+      {
+        "activity_id": "M002",
+        "name": "Tea Garden Visit",
+        "description": "Walk through scenic tea plantations.",
+        "location": {
+          "name": "Munnar Tea Gardens",
+          "latitude": 10.0879,
+          "longitude": 77.064
+        },
+        "duration_minutes": 60,
+        "category": "nature",
+        "interest_tags": ["nature", "photography"],
+        "intensity": "medium",
+        "is_fixed": false
+      },
+      {
+        "activity_id": "M003",
+        "name": "Munnar Town Exploration",
+        "description": "Explore the local town and markets.",
+        "location": {
+          "name": "Munnar Town",
+          "latitude": 10.0889,
+          "longitude": 77.0595
+        },
+        "duration_minutes": 60,
+        "category": "local_exploration",
+        "interest_tags": ["shopping", "culture", "food"],
+        "intensity": "low",
+        "is_fixed": false
+      }
+    ]
+  },
+  "traveller_preferences": [
+    {
+      "traveller_id": "TRAVELLER-001",
+      "interests": ["nature", "photography"],
+      "activity_level": "low",
+      "pace": "relaxed"
+    }
+  ],
+  "company_rules": {
+    "generate_exactly_three_options": true,
+    "required_styles": ["relaxed", "balanced", "adventure"],
+    "use_only_master_activities": true,
+    "preserve_fixed_activities": true,
+    "avoid_overlapping_activities": true,
+    "time_format": "HH:MM",
+    "approval_status": "pending_approval"
+  },
+  "weather_context": {
+    "destination": "Munnar",
+    "current_temperature_c": 19.6,
+    "humidity_percent": 63,
+    "precipitation_mm": 0,
+    "wind_speed_kmh": 4,
+    "forecast_summary": "No significant rainfall expected in the sample forecast."
+  }
+}

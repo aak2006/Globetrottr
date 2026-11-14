@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Globetrottr Recommendation Response",
+  "description": "Validates the weighted itinerary recommendation response.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recommended_itinerary_id",
+    "recommended_style",
+    "match_score",
+    "explanation",
+    "all_scores"
+  ],
+  "properties": {
+    "recommended_itinerary_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recommended_style": {
+      "type": "string",
+      "enum": ["relaxed", "balanced", "adventure"]
+    },
+    "match_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "all_scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relaxed", "balanced", "adventure"],
+      "properties": {
+        "relaxed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "balanced": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "adventure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "trip_id": "MUNNAR-DEMO-001",
+  "options": [
+    {
+      "option_id": "MUNNAR-RELAXED-001",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "relaxed",
+      "status": "pending_approval",
+      "summary": "A relaxed Munnar experience with fewer activities and comfortable breaks.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M001",
+              "name": "Tea Museum",
+              "description": "Explore the history of tea production.",
+              "location": {
+                "name": "Tea Museum, Munnar",
+                "latitude": 10.0955,
+                "longitude": 77.0507
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "10:00",
+              "end_time": "11:30"
+            },
+            {
+              "activity_id": "M003",
+              "name": "Munnar Town Exploration",
+              "description": "Explore the local town and markets.",
+              "location": {
+                "name": "Munnar Town",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 60,
+              "category": "local_exploration",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "15:00",
+              "end_time": "16:00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "option_id": "MUNNAR-BALANCED-001",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "balanced",
+      "status": "pending_approval",
+      "summary": "A balanced itinerary combining sightseeing and nature activities.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M001",
+              "name": "Tea Museum",
+              "description": "Explore the history of tea production.",
+              "location": {
+                "name": "Tea Museum, Munnar",
+                "latitude": 10.0955,
+                "longitude": 77.0507
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "09:30",
+              "end_time": "11:00"
+            },
+            {
+              "activity_id": "M002",
+              "name": "Tea Garden Visit",
+              "description": "Walk through scenic tea plantations.",
+              "location": {
+                "name": "Munnar Tea Gardens",
+                "latitude": 10.0879,
+                "longitude": 77.064
+              },
+              "duration": 60,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "moderate",
+              "start_time": "14:00",
+              "end_time": "15:00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "option_id": "MUNNAR-ADVENTURE-001",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "adventure",
+      "status": "pending_approval",
+      "summary": "A more active itinerary with nature exploration and additional walking.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M002",
+              "name": "Tea Garden Visit",
+              "description": "Explore the tea plantations on foot.",
+              "location": {
+                "name": "Munnar Tea Gardens",
+                "latitude": 10.0879,
+                "longitude": 77.064
+              },
+              "duration": 90,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "strenuous",
+              "start_time": "09:00",
+              "end_time": "10:30"
+            },
+            {
+              "activity_id": "M001",
+              "name": "Tea Museum",
+              "description": "Explore the history of tea production.",
+              "location": {
+                "name": "Tea Museum, Munnar",
+                "latitude": 10.0955,
+                "longitude": 77.0507
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "14:00",
+              "end_time": "15:30"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

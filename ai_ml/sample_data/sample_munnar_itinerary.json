@@ -1,0 +1,44 @@
+{
+  "trip_id": "TRIP001",
+  "options": [
+    {
+      "option_id": "OPT001",
+      "trip_id": "TRIP001",
+      "style": "relaxed",
+      "status": "pending_approval",
+      "summary": "A relaxed Munnar experience with comfortable pacing and sufficient rest.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": []
+        }
+      ]
+    },
+    {
+      "option_id": "OPT002",
+      "trip_id": "TRIP001",
+      "style": "balanced",
+      "status": "pending_approval",
+      "summary": "A balanced experience combining sightseeing and relaxation.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": []
+        }
+      ]
+    },
+    {
+      "option_id": "OPT003",
+      "trip_id": "TRIP001",
+      "style": "adventure",
+      "status": "pending_approval",
+      "summary": "An active Munnar experience with more exploration and outdoor activities.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": []
+        }
+      ]
+    }
+  ]
+}
