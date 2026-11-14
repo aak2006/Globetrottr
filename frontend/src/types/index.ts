@@ -1,29 +1,28 @@
-// Matches the MVP contract agreed with Aakanksha. Don't rename fields without telling the group.
-export type ActivityType = 'fixed' | 'flexible' | 'optional'
-export type ActivityCategory = 'sightseeing' | 'adventure' | 'relaxation'
-export type WalkingLevel = 'low' | 'moderate' | 'high'
+// Matches the backend contract frozen with Aakanksha and Akshitha. Don't rename fields without telling the group.
+export type WalkingLevel = 'easy' | 'moderate' | 'strenuous'
 
 export interface Location {
   name: string
-  lat: number
-  lng: number
+  latitude: number | null // nullable: never assume coordinates exist, never invent them
+  longitude: number | null
 }
 
 export interface Activity {
-  id: string
+  activity_id: string
   name: string
-  type: ActivityType
-  category: ActivityCategory
-  start_time: string // "HH:MM"
-  duration_minutes: number
+  description: string
   location: Location
+  duration: number // minutes
+  category: string // allowed values not confirmed yet, so a plain string
+  is_fixed: boolean
+  is_optional: boolean // a fixed and optional activity should not exist (to be confirmed)
   walking_level: WalkingLevel
-  reunion_point: boolean
-  reunion_deadline: string | null
+  start_time: string | null // "HH:MM" assumed; rules for null not confirmed
+  end_time: string | null
 }
 
 export interface Day {
-  day: number
+  day_number: number
   activities: Activity[]
 }
 
@@ -31,19 +30,18 @@ export interface Trip {
   trip_id: string
   title: string
   destination: string
-  start_date?: string // "YYYY-MM-DD", optional ("if available")
-  end_date?: string
-  group_size: number
   days: Day[]
+  // UNCONFIRMED: mentioned by Aakanksha earlier but never agreed. Render only if present.
+  start_date?: string // "YYYY-MM-DD"
+  end_date?: string
+  group_size?: number
 }
 
 export type ItineraryStyle = 'relaxed' | 'balanced' | 'adventure'
-
-// ASSUMPTION: only 'pending_approval' is confirmed. The other values are my guess.
-export type ApprovalStatus = 'pending_approval' | 'edited' | 'approved'
+export type ApprovalStatus = 'pending_approval' | 'approved' | 'rejected'
 
 export interface ItineraryOption {
-  id: string // e.g. "OPT001"
+  option_id: string // e.g. "TRIP001_relaxed"
   trip_id: string
   style: ItineraryStyle
   status: ApprovalStatus
@@ -51,10 +49,39 @@ export interface ItineraryOption {
   days: Day[]
 }
 
-// Frontend-only, for the dashboard. Derived from the options' statuses, not an API field.
+// Frontend-only. Derived in the UI, not API fields.
+export type ActivityKind = 'fixed' | 'optional' | 'flexible'
 export type TripStatus = 'draft' | 'generated' | 'approved' | 'published'
+
+// Frontend-only: a trip plus its options, for the dashboard.
+// There is no GET /trips endpoint yet, so this is assembled in mocks/index.ts.
+export interface TripSummary {
+  trip: Trip
+  options: ItineraryOption[]
+}
 
 // FastAPI 422 errors: `detail` is a string, or an array of { loc, msg, type }.
 export interface ApiError {
   detail: string | { loc: (string | number)[]; msg: string; type: string }[]
+}
+// Frontend-only: what the company uploads. Matches master_itinerary.activities in Akshitha's sample_input.json.
+export interface MasterActivity {
+  activity_id: string
+  name: string
+  description?: string
+  location: { name: string; latitude?: number | null; longitude?: number | null }
+  duration_minutes: number
+  category?: string
+  interest_tags?: string[]
+  intensity?: 'low' | 'medium' | 'high'
+  is_fixed?: boolean // missing = false
+}
+
+export interface NewTripInput {
+  title: string
+  destination: string
+  duration_days: number
+  start_date?: string
+  group_size?: number
+  activities: MasterActivity[]
 }

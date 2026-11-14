@@ -1,5 +1,6 @@
 import Badge from './Badge'
 import { cn } from '../../lib/cn'
+import type { ApprovalStatus } from '../../types'
 
 export type ItineraryType = 'relaxed' | 'balanced' | 'adventure'
 export type ActivityType = 'fixed' | 'flexible' | 'optional'
@@ -8,7 +9,7 @@ export type TripStatus = 'draft' | 'generated' | 'approved' | 'published'
 const itineraryStyles: Record<ItineraryType, string> = {
   relaxed: 'bg-mint text-sage-dark border-sage/40',
   balanced: 'bg-sun text-navy border-sun-dark',
-  adventure: 'bg-coral/15 text-flame-dark border-coral/50',
+  adventure: 'bg-flame/15 text-flame-dark border-flame/50',
 }
 
 export function ItineraryBadge({ type }: { type: ItineraryType }) {
@@ -48,4 +49,14 @@ export function TripStatusBadge({ status }: { status: TripStatus }) {
       {status}
     </Badge>
   )
+}
+const approvalStyles: Record<ApprovalStatus, { label: string; cls: string }> = {
+  pending_approval: { label: 'Pending approval', cls: 'bg-sun text-navy border-sun-dark' },
+  approved: { label: 'Approved', cls: 'bg-sage text-cream border-sage' },
+  rejected: { label: 'Rejected', cls: 'bg-flame/10 text-flame-dark border-flame/40' },
+}
+
+export function ApprovalBadge({ status }: { status: ApprovalStatus }) {
+  const s = approvalStyles[status]
+  return <Badge variant="plain" className={s.cls}>{s.label}</Badge>
 }

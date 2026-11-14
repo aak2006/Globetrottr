@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import Landing from './pages/Landing'
 import Auth from './pages/Auth'
+import About from './pages/About'
+import Contact from './pages/Contact'
 import CompanyDashboard from './pages/company/CompanyDashboard'
 import CreateTrip from './pages/company/CreateTrip'
 import ItineraryReview from './pages/company/ItineraryReview'
@@ -25,6 +27,8 @@ export interface AppRoute {
 
 export const routes: AppRoute[] = [
   { path: '/', label: 'Landing Page', element: Landing },
+  { path: '/about', label: 'About Us', element: About },
+  { path: '/contact', label: 'Contact Us', element: Contact },
   { path: '/auth', label: 'Login / Registration', element: Auth },
   { path: '/company/dashboard', label: 'Company Dashboard', element: CompanyDashboard },
   { path: '/company/trips/new', label: 'Create Trip / Upload Itinerary', element: CreateTrip },
