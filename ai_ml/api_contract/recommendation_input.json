@@ -6,7 +6,7 @@
         "option_id": "MUNNAR-RELAXED-001",
         "trip_id": "MUNNAR-DEMO-001",
         "style": "relaxed",
-        "status": "pending_approval",
+        "status": "approved",
         "summary": "A relaxed Munnar experience.",
         "days": [
           {
@@ -25,7 +25,7 @@
         "option_id": "MUNNAR-BALANCED-001",
         "trip_id": "MUNNAR-DEMO-001",
         "style": "balanced",
-        "status": "pending_approval",
+        "status": "approved",
         "summary": "A balanced Munnar experience.",
         "days": [
           {
@@ -49,7 +49,7 @@
         "option_id": "MUNNAR-ADVENTURE-001",
         "trip_id": "MUNNAR-DEMO-001",
         "style": "adventure",
-        "status": "pending_approval",
+        "status": "approved",
         "summary": "An adventurous Munnar experience.",
         "days": [
           {
