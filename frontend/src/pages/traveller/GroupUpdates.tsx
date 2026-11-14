@@ -1,323 +1,482 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Badge, Button, AlertBanner } from '../../components/ui'
+import { AlertBanner, Badge, Button, Spinner } from '../../components/ui'
+import { useNotificationPolling } from '../../hooks/useNotificationPolling'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
+import { useAuth } from '../../lib/authContext'
+import { munnarTrip } from '../../mocks/munnar'
+import { DEFAULT_TRAVELLER_ID, DEFAULT_TRIP_ID } from '../../mocks/notificationsMockData'
+import { notificationService } from '../../services/notificationService'
+import type {
+  NotificationCategory,
+  NotificationPriority,
+  PendingNotificationAction,
+  TravellerNotification,
+} from '../../types/notifications'
+import NotificationDetailsModal from './notifications/NotificationDetailsModal'
+import NotificationFeed from './notifications/NotificationFeed'
+import NotificationFilters, {
+  type ReadStatusFilter,
+  type SortOrder,
+} from './notifications/NotificationFilters'
+import NotificationSummary from './notifications/NotificationSummary'
+import PinnedAnnouncements from './notifications/PinnedAnnouncements'
+import { formatNotificationTime } from './notifications/notificationHelpers'
 
-interface GroupUpdate {
-  id: string
-  title: string
-  category: 'announcement' | 'divergence' | 'schedule' | 'coordinator'
-  sender: string
-  senderRole: string
-  timestamp: string
-  content: string
-  priority: 'normal' | 'important' | 'urgent'
-  location?: string
-  acknowledged?: boolean
-}
-
-const initialUpdates: GroupUpdate[] = [
-  {
-    id: 'upd-1',
-    title: 'Controlled Divergence Rendezvous Reminder',
-    category: 'divergence',
-    sender: 'Vikram Joshi',
-    senderRole: 'Lead Coordinator',
-    timestamp: '11:45 AM (15 mins ago)',
-    content:
-      'All 3 subgroups (Tea Plantation Explorers, Chandy Hiking Crew, and Munnar Café & Spa) must regroup at Hotel Silver Spoons Central Lawn by 12:30 PM sharp for the buffet lunch and briefing.',
-    priority: 'urgent',
-    location: 'Hotel Silver Spoons Central Lawn',
-    acknowledged: false,
-  },
-  {
-    id: 'upd-2',
-    title: 'Ghat Road Curvature Warning for Afternoon Transfer',
-    category: 'announcement',
-    sender: 'Sonia Rao',
-    senderRole: 'Comfort & Logistics Guide',
-    timestamp: '10:30 AM',
-    content:
-      'Our afternoon transit to Top Station involves 34 hairpin bends over 18 km. If you are prone to motion sickness, please take motion sickness medication 30 mins before 2:00 PM departure and notify us to reserve front-row bus seats.',
-    priority: 'important',
-    acknowledged: true,
-  },
-  {
-    id: 'upd-3',
-    title: 'Rain Gear Recommended for Eravikulam National Park',
-    category: 'coordinator',
-    sender: 'Vikram Joshi',
-    senderRole: 'Lead Coordinator',
-    timestamp: '08:15 AM',
-    content:
-      'Light afternoon showers are expected above 1,800m elevation. Rain poncho and non-slip hiking boots are highly advised.',
-    priority: 'normal',
-    acknowledged: true,
-  },
-  {
-    id: 'upd-4',
-    title: 'Evening Cultural Kathakali Showcase Timing Confirmed',
-    category: 'schedule',
-    sender: 'Pooja Nair',
-    senderRole: 'Local Host',
-    timestamp: 'Yesterday at 9:00 PM',
-    content:
-      'The optional Kathakali & Martial Arts demonstration starts promptly at 6:30 PM at Punarjani Traditional Village. Reserved seats for all Globetrottr participants.',
-    priority: 'normal',
-    acknowledged: true,
-  },
-]
+const POLL_INTERVAL_MS = 30_000
 
 export default function GroupUpdates() {
-  const [updates, setUpdates] = useState<GroupUpdate[]>(initialUpdates)
-  const [filter, setFilter] = useState<'all' | 'divergence' | 'announcement' | 'schedule' | 'coordinator'>('all')
+  const { user } = useAuth()
+  const isOnline = useOnlineStatus()
+  const travellerId = user?.email ? `TRV_${user.email}` : DEFAULT_TRAVELLER_ID
+  const tripId = DEFAULT_TRIP_ID
 
-  const toggleAcknowledge = (id: string) => {
-    setUpdates((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, acknowledged: !item.acknowledged } : item
-      )
-    )
-  }
+  const [notifications, setNotifications] = useState<TravellerNotification[]>([])
+  const [pendingActions, setPendingActions] = useState<PendingNotificationAction[]>([])
+  const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null)
+  const [fromCache, setFromCache] = useState(false)
 
-  const filteredUpdates = updates.filter((u) => {
-    if (filter === 'all') return true
-    return u.category === filter
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [errorState, setErrorState] = useState<{
+    message: string
+    retryType?: 'load' | 'sync' | 'mark_all_read' | { type: 'mark_read' | 'dismiss'; id: string }
+  } | null>(null)
+
+  const [selectedNotificationId, setSelectedNotificationId] = useState<string | null>(null)
+
+  // Filters
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState<'all' | NotificationCategory>('all')
+  const [readStatus, setReadStatus] = useState<ReadStatusFilter>('all')
+  const [priority, setPriority] = useState<'all' | NotificationPriority>('all')
+  const [sortOrder, setSortOrder] = useState<SortOrder>('newest')
+
+  const loadNotifications = useCallback(
+    async (silent = false) => {
+      if (!silent) setIsRefreshing(true)
+      try {
+        const result = await notificationService.fetchNotifications(
+          travellerId,
+          tripId,
+          navigator.onLine,
+        )
+        setNotifications(result.notifications)
+        setLastFetchedAt(result.lastFetchedAt)
+        setFromCache(result.fromCache)
+        setPendingActions(result.pendingActions)
+        setErrorState(null)
+      } catch (err) {
+        setErrorState({
+          message: err instanceof Error ? err.message : 'Unable to load notifications.',
+          retryType: 'load',
+        })
+      } finally {
+        setIsLoading(false)
+        setIsRefreshing(false)
+      }
+    },
+    [travellerId, tripId],
+  )
+
+  const handleSyncPending = useCallback(async () => {
+    if (!navigator.onLine) return
+    setIsSyncing(true)
+    try {
+      const synced = await notificationService.syncPendingActions(travellerId, tripId)
+      setNotifications(synced.notifications)
+      setLastFetchedAt(synced.lastFetchedAt)
+      setFromCache(false)
+      setPendingActions(synced.pendingActions)
+      setErrorState(null)
+    } catch (err) {
+      setErrorState({
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Failed to synchronise queued notification updates.',
+        retryType: 'sync',
+      })
+    } finally {
+      setIsSyncing(false)
+    }
+  }, [travellerId, tripId])
+
+  // Initial load
+  useEffect(() => {
+    let cancelled = false
+    notificationService
+      .fetchNotifications(travellerId, tripId, navigator.onLine)
+      .then((result) => {
+        if (cancelled) return
+        setNotifications(result.notifications)
+        setLastFetchedAt(result.lastFetchedAt)
+        setFromCache(result.fromCache)
+        setPendingActions(result.pendingActions)
+        setErrorState(null)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setErrorState({
+          message: err instanceof Error ? err.message : 'Unable to load notifications.',
+          retryType: 'load',
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [travellerId, tripId])
+
+  // Auto-sync when connectivity returns and queued actions exist
+  const wasOnlineRef = useRef(isOnline)
+  useEffect(() => {
+    const cameBackOnline = !wasOnlineRef.current && isOnline
+    wasOnlineRef.current = isOnline
+    if (cameBackOnline && pendingActions.length > 0) {
+      void handleSyncPending()
+    }
+  }, [isOnline, pendingActions.length, handleSyncPending])
+
+  // Periodic polling when online & tab visible
+  const { isPollingActive } = useNotificationPolling({
+    enabled: true,
+    intervalMs: POLL_INTERVAL_MS,
+    onPoll: () => loadNotifications(true),
   })
 
-  const unreadUrgent = updates.filter((u) => u.priority === 'urgent' && !u.acknowledged).length
+  const handleMarkAsRead = async (notificationId: string) => {
+    const previous = notifications
+    setNotifications((prev) =>
+      prev.map((n) => (n.notification_id === notificationId ? { ...n, is_read: true } : n)),
+    )
+    try {
+      const result = await notificationService.markAsRead(
+        travellerId,
+        tripId,
+        notificationId,
+        isOnline,
+      )
+      setNotifications(result.notifications)
+      setPendingActions(result.pendingActions)
+      setErrorState(null)
+    } catch (err) {
+      setNotifications(previous)
+      setErrorState({
+        message: err instanceof Error ? err.message : 'Failed to mark notification as read.',
+        retryType: { type: 'mark_read', id: notificationId },
+      })
+    }
+  }
+
+  const handleMarkAllAsRead = async () => {
+    const previous = notifications
+    setNotifications((prev) => prev.map((n) => (n.is_dismissed ? n : { ...n, is_read: true })))
+    try {
+      const result = await notificationService.markAllAsRead(travellerId, tripId, isOnline)
+      setNotifications(result.notifications)
+      setPendingActions(result.pendingActions)
+      setErrorState(null)
+    } catch (err) {
+      setNotifications(previous)
+      setErrorState({
+        message: err instanceof Error ? err.message : 'Failed to mark all notifications as read.',
+        retryType: 'mark_all_read',
+      })
+    }
+  }
+
+  const handleDismiss = async (notificationId: string) => {
+    const previous = notifications
+    setNotifications((prev) =>
+      prev.map((n) => (n.notification_id === notificationId ? { ...n, is_dismissed: true } : n)),
+    )
+    try {
+      const result = await notificationService.dismissNotification(
+        travellerId,
+        tripId,
+        notificationId,
+        isOnline,
+      )
+      setNotifications(result.notifications)
+      setPendingActions(result.pendingActions)
+      setErrorState(null)
+    } catch (err) {
+      setNotifications(previous)
+      setErrorState({
+        message: err instanceof Error ? err.message : 'Failed to dismiss notification.',
+        retryType: { type: 'dismiss', id: notificationId },
+      })
+    }
+  }
+
+  const handleResetDemo = async () => {
+    setIsRefreshing(true)
+    const result = await notificationService.resetMockData(travellerId, tripId)
+    setNotifications(result.notifications)
+    setLastFetchedAt(result.lastFetchedAt)
+    setFromCache(result.fromCache)
+    setPendingActions(result.pendingActions)
+    setErrorState(null)
+    setIsRefreshing(false)
+  }
+
+  const activeNotifications = useMemo(
+    () => notifications.filter((n) => !n.is_dismissed),
+    [notifications],
+  )
+  const unreadCount = useMemo(
+    () => activeNotifications.filter((n) => !n.is_read).length,
+    [activeNotifications],
+  )
+
+  const filteredNotifications = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const filtered = activeNotifications.filter((n) => {
+      if (category !== 'all' && n.category !== category) return false
+      if (readStatus === 'unread' && n.is_read) return false
+      if (readStatus === 'read' && !n.is_read) return false
+      if (priority !== 'all' && n.priority !== priority) return false
+      if (!q) return true
+      return (
+        n.title.toLowerCase().includes(q) ||
+        n.message.toLowerCase().includes(q) ||
+        (n.sender_name?.toLowerCase().includes(q) ?? false)
+      )
+    })
+
+    return [...filtered].sort((a, b) => {
+      const ta = new Date(a.created_at).getTime()
+      const tb = new Date(b.created_at).getTime()
+      return sortOrder === 'newest' ? tb - ta : ta - tb
+    })
+  }, [activeNotifications, search, category, readStatus, priority, sortOrder])
+
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    category !== 'all' ||
+    readStatus !== 'all' ||
+    priority !== 'all'
+
+  const clearFilters = () => {
+    setSearch('')
+    setCategory('all')
+    setReadStatus('all')
+    setPriority('all')
+  }
+
+  const selectedNotification = selectedNotificationId
+    ? activeNotifications.find((n) => n.notification_id === selectedNotificationId) ?? null
+    : null
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
+        <Link to="/" className="transition-colors hover:text-sage">
+          Home
+        </Link>
         <span>/</span>
         <span>Traveller</span>
         <span>/</span>
-        <span className="text-sage font-semibold">Group Updates</span>
+        <span className="font-semibold text-sage">Group Updates &amp; Notifications</span>
       </nav>
 
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
-            Live Field Feed • Munnar Group Getaway
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-navy/10 pb-6">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-sage">
+              {munnarTrip.title} · {munnarTrip.destination}
+            </span>
+            <Badge variant={isOnline ? (isPollingActive ? 'success' : 'info') : 'warning'}>
+              {!isOnline
+                ? 'Offline Cache'
+                : isPollingActive
+                  ? 'Live Polling Active'
+                  : 'Polling Paused'}
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <h1 className="font-display text-4xl font-bold text-navy">
+              Group Updates &amp; Notifications
+            </h1>
+            <div
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-navy/15 bg-white text-navy shadow-sm"
+              aria-label={`${unreadCount} unread notifications`}
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-flame px-1 text-[11px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <p className="text-sm text-ink/70">
+            Stay connected with your group and never miss an important trip update.
           </p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight text-navy">Group Updates & Broadcasts</h1>
-          <p className="mt-1 text-sm text-ink/70">
-            Real-time notifications, divergence alerts, schedule updates, and coordinator announcements.
-          </p>
+          {lastFetchedAt && (
+            <p className="text-xs text-ink/55">
+              Last updated: {formatNotificationTime(lastFetchedAt)}
+              {fromCache ? ' (cached locally)' : ''}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <Link to="/traveller/timeline">
-            <Button variant="outline" size="sm">
-              Timeline View
+        <div className="flex flex-wrap items-center gap-2">
+          {unreadCount > 0 && (
+            <Button variant="secondary" size="sm" onClick={handleMarkAllAsRead}>
+              Mark all as read ({unreadCount})
             </Button>
-          </Link>
-          <Link to="/traveller/offline">
-            <Button variant="secondary" size="sm">
-              Offline Pack 📥
-            </Button>
-          </Link>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadNotifications(false)}
+            disabled={isRefreshing || !isOnline}
+          >
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleResetDemo}>
+            Reset Mock Data
+          </Button>
         </div>
       </header>
 
-      {/* Urgent Alert Banner if pending urgent updates */}
-      {unreadUrgent > 0 && (
-        <AlertBanner variant="warning" title="Action Required: Unacknowledged Urgent Rendezvous">
-          You have {unreadUrgent} pending high-priority notice from the lead coordinator. Please review and acknowledge below.
+      {!isOnline && (
+        <AlertBanner variant="warning" title="Offline Mode — Showing Cached Notifications">
+          <div className="space-y-1 text-sm">
+            <p>
+              You are currently offline. Displayed notifications may be outdated
+              {lastFetchedAt ? ` (last synced ${formatNotificationTime(lastFetchedAt)})` : ''}.
+            </p>
+            {pendingActions.length > 0 && (
+              <p className="font-semibold">
+                {pendingActions.length} read/dismiss{' '}
+                {pendingActions.length === 1 ? 'change is' : 'changes are'} queued locally and will
+                synchronise when you reconnect.
+              </p>
+            )}
+          </div>
         </AlertBanner>
       )}
 
-      {/* Grid Layout: Feed on Left (2/3), Sidebar on Right (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left Column: Filter Pills + Updates List */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Filter Pills */}
-          <div className="flex flex-wrap gap-2 pb-1" role="tablist">
-            {(
-              [
-                { id: 'all', label: 'All Notices' },
-                { id: 'divergence', label: 'Divergence Alerts' },
-                { id: 'announcement', label: 'Announcements' },
-                { id: 'schedule', label: 'Schedule Changes' },
-                { id: 'coordinator', label: 'Coordinator Notes' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={filter === tab.id}
-                onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  filter === tab.id
-                    ? 'bg-navy text-white shadow-sm'
-                    : 'bg-white text-ink/70 hover:bg-mint/40 border border-navy/10'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+      {isOnline && pendingActions.length > 0 && (
+        <AlertBanner variant="info" title="Pending Synchronisation">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>
+              {pendingActions.length} offline notification{' '}
+              {pendingActions.length === 1 ? 'update is' : 'updates are'} waiting to sync.
+            </span>
+            <Button size="sm" variant="outline" onClick={handleSyncPending} disabled={isSyncing}>
+              {isSyncing ? 'Syncing...' : 'Sync Now'}
+            </Button>
           </div>
+        </AlertBanner>
+      )}
 
-          {/* Updates Feed */}
-          <div className="space-y-4">
-            {filteredUpdates.length === 0 ? (
-              <Card className="text-center py-12">
-                <p className="text-sm text-ink/60">No updates matching this category.</p>
-              </Card>
-            ) : (
-              filteredUpdates.map((item) => {
-                const isUrgent = item.priority === 'urgent'
-                const isImportant = item.priority === 'important'
-
-                return (
-                  <Card
-                    key={item.id}
-                    className={`transition-all ${
-                      isUrgent
-                        ? 'border-l-4 border-l-flame'
-                        : isImportant
-                        ? 'border-l-4 border-l-sun-dark'
-                        : 'border-l-4 border-l-sage'
-                    }`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {isUrgent && <Badge variant="danger">Urgent Alert</Badge>}
-                          {isImportant && <Badge variant="warning">Important</Badge>}
-                          <Badge variant="navy">
-                            {item.category.toUpperCase()}
-                          </Badge>
-                          <span className="text-xs text-ink/50">{item.timestamp}</span>
-                        </div>
-                        <h2 className="mt-2 text-lg font-bold text-navy">{item.title}</h2>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleAcknowledge(item.id)}
-                        className={`self-start text-xs font-medium px-3 py-1.5 rounded-lg border transition-all ${
-                          item.acknowledged
-                            ? 'bg-mint/40 text-sage-dark border-sage/30'
-                            : 'bg-white text-ink/70 border-navy/20 hover:border-navy hover:text-navy'
-                        }`}
-                      >
-                        {item.acknowledged ? '✓ Acknowledged' : 'Mark as Read'}
-                      </button>
-                    </div>
-
-                    <p className="mt-3 text-sm text-ink/80 leading-relaxed">{item.content}</p>
-
-                    {item.location && (
-                      <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-cream px-3 py-1.5 text-xs font-medium text-navy border border-navy/10">
-                        <span>📍 Location:</span>
-                        <span className="font-semibold">{item.location}</span>
-                      </div>
-                    )}
-
-                    <div className="mt-4 pt-3 border-t border-navy/10 flex items-center justify-between text-xs text-ink/60">
-                      <div>
-                        Posted by <span className="font-semibold text-navy">{item.sender}</span> ({item.senderRole})
-                      </div>
-                    </div>
-                  </Card>
-                )
-              })
+      {errorState && (
+        <AlertBanner variant="error" title="Action Could Not Be Completed">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>{errorState.message}</span>
+            {errorState.retryType && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const r = errorState.retryType
+                  if (r === 'load') void loadNotifications(false)
+                  else if (r === 'sync') void handleSyncPending()
+                  else if (r === 'mark_all_read') void handleMarkAllAsRead()
+                  else if (r && r.type === 'mark_read') void handleMarkAsRead(r.id)
+                  else if (r && r.type === 'dismiss') void handleDismiss(r.id)
+                }}
+              >
+                Retry
+              </Button>
             )}
           </div>
+        </AlertBanner>
+      )}
+
+      {isLoading ? (
+        <div className="flex flex-col items-center justify-center py-20">
+          <Spinner size="lg" />
+          <p className="mt-3 text-sm text-ink/60">Loading group updates &amp; notifications...</p>
         </div>
+      ) : (
+        <>
+          <NotificationSummary notifications={notifications} />
 
-        {/* Right Column: Coordinator Contacts & Live Rendezvous Status */}
-        <div className="space-y-6">
-          {/* Rendezvous Countdown Card */}
-          <Card className="bg-gradient-to-br from-mint/40 to-white">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-sage">Next Regrouping</span>
-              <Badge variant="danger">30 mins left</Badge>
-            </div>
-            <h2 className="mt-2 text-xl font-bold text-navy">12:30 PM Gathering</h2>
-            <p className="mt-1 text-xs text-ink/70">
-              Hotel Silver Spoons Central Lawn for lunch and afternoon route briefing.
-            </p>
-            <div className="mt-4 pt-3 border-t border-navy/10 flex items-center justify-between text-xs">
-              <span className="text-ink/60">Main Group Status:</span>
-              <span className="font-semibold text-sage-dark">Diverged (3 Subgroups)</span>
-            </div>
-          </Card>
+          <PinnedAnnouncements
+            notifications={notifications}
+            onOpenDetails={(n) => setSelectedNotificationId(n.notification_id)}
+            onMarkAsRead={handleMarkAsRead}
+          />
 
-          {/* Coordinators Contact Card */}
-          <Card>
-            <h2 className="text-base font-bold text-navy">Trip Coordinators</h2>
-            <p className="text-xs text-ink/60 mt-0.5">Reach out immediately for assistance or delay reports.</p>
-
-            <div className="mt-4 space-y-3">
-              <div className="p-3 rounded-lg bg-cream/70 border border-navy/10 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-sm text-navy">Vikram Joshi</div>
-                  <div className="text-xs text-ink/60">Lead Field Coordinator</div>
-                </div>
-                <a
-                  href="tel:+919876543210"
-                  className="px-2.5 py-1 text-xs font-medium text-navy bg-white border border-navy/20 rounded-md hover:bg-mint/30"
-                >
-                  Call
-                </a>
+          <section aria-label="Notification feed" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-sage">
+                  All trip communications
+                </p>
+                <h2 className="font-display text-2xl font-bold text-navy">Notification Feed</h2>
               </div>
-
-              <div className="p-3 rounded-lg bg-cream/70 border border-navy/10 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-sm text-navy">Sonia Rao</div>
-                  <div className="text-xs text-ink/60">Health & Logistics Guide</div>
-                </div>
-                <a
-                  href="tel:+919876543211"
-                  className="px-2.5 py-1 text-xs font-medium text-navy bg-white border border-navy/20 rounded-md hover:bg-mint/30"
-                >
-                  Call
-                </a>
-              </div>
+              <p className="text-xs text-ink/60">
+                Showing {filteredNotifications.length} of {activeNotifications.length} notifications
+              </p>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-navy/10 text-center">
-              <Link
-                to="/traveller/offline"
-                className="text-xs font-medium text-sky hover:underline"
-              >
-                Emergency offline protocol & local medical contacts →
-              </Link>
-            </div>
-          </Card>
+            <NotificationFilters
+              search={search}
+              category={category}
+              readStatus={readStatus}
+              priority={priority}
+              sortOrder={sortOrder}
+              hasActiveFilters={hasActiveFilters}
+              onSearchChange={setSearch}
+              onCategoryChange={setCategory}
+              onReadStatusChange={setReadStatus}
+              onPriorityChange={setPriority}
+              onSortOrderChange={setSortOrder}
+              onClearFilters={clearFilters}
+            />
 
-          {/* Quick Shortcuts */}
-          <Card>
-            <h2 className="text-base font-bold text-navy">Quick Shortcuts</h2>
-            <div className="mt-3 space-y-2">
-              <Link
-                to="/traveller/route-map"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🗺️ Route Map & Elevation Waypoints
-              </Link>
-              <Link
-                to="/traveller/motion-sickness"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🚗 Motion Sickness Advisory & Curvature
-              </Link>
-              <Link
-                to="/traveller/options"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🎒 Itinerary Options & Subgroup Plans
-              </Link>
-            </div>
-          </Card>
-        </div>
-      </div>
+            <NotificationFeed
+              notifications={filteredNotifications}
+              totalActiveCount={activeNotifications.length}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={clearFilters}
+              onOpenDetails={(n) => setSelectedNotificationId(n.notification_id)}
+              onMarkAsRead={handleMarkAsRead}
+              onDismiss={handleDismiss}
+            />
+          </section>
+        </>
+      )}
+
+      <NotificationDetailsModal
+        notification={selectedNotification}
+        onClose={() => setSelectedNotificationId(null)}
+        onMarkAsRead={handleMarkAsRead}
+        onDismiss={handleDismiss}
+      />
     </div>
   )
 }
