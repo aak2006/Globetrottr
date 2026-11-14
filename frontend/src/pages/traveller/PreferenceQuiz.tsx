@@ -203,36 +203,36 @@ export default function PreferenceQuiz() {
   return (
     <div className="space-y-6 pb-16">
       {/* Top Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <Link to="/" className="hover:text-brand-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <Link to="/" className="hover:text-sage transition-colors">
           Home
         </Link>
         <span>/</span>
-        <span className="text-slate-400">Traveller</span>
+        <span className="text-ink/40">Traveller</span>
         <span>/</span>
-        <span className="text-brand-600 font-semibold">Preference Quiz</span>
+        <span className="text-sage font-semibold">Preference Quiz</span>
       </nav>
 
       {/* VIEW: INTRO LANDING */}
       {viewMode === 'intro' && (
         <div className="space-y-8 animate-fadeIn">
           {/* Hero Banner */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-800 p-8 sm:p-12 text-white shadow-md">
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-navy via-navy to-navy-dark p-8 sm:p-12 text-cream shadow-sm">
             <div className="relative z-10 max-w-2xl space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase text-accent backdrop-blur-sm border border-white/20">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase text-sun backdrop-blur-sm border border-white/20">
                 <span>✨</span> Personalised Group Travel
               </span>
 
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl text-cream">
                 Find Your Travel Style
               </h1>
 
-              <p className="text-base text-brand-100 sm:text-lg leading-relaxed">
+              <p className="text-base text-cream/80 sm:text-lg leading-relaxed">
                 A few quick questions will help us personalise your group travel experience.
                 Discover whether you thrive on a relaxed, balanced, or active adventure itinerary.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-medium text-brand-100">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-medium text-cream/70">
                 <span className="flex items-center gap-1.5">
                   <span>⏱️</span> Takes ~2–3 minutes
                 </span>
@@ -249,8 +249,9 @@ export default function PreferenceQuiz() {
               <div className="pt-4 flex flex-wrap items-center gap-3">
                 <Button
                   size="lg"
+                  variant="secondary"
                   onClick={handleStartQuiz}
-                  className="bg-accent text-brand-900 font-bold hover:bg-amber-300 shadow-md text-base px-8 py-3"
+                  className="font-bold shadow-sm text-base px-8 py-3"
                 >
                   Start Quiz →
                 </Button>
@@ -260,7 +261,7 @@ export default function PreferenceQuiz() {
                     size="lg"
                     variant="outline"
                     onClick={() => setViewMode('review')}
-                    className="border-white/40 text-white hover:bg-white/15 text-sm"
+                    className="border-white/40 text-cream hover:bg-white/10 text-sm"
                   >
                     View Saved Preferences
                   </Button>
@@ -271,38 +272,38 @@ export default function PreferenceQuiz() {
 
           {/* Feature Highlight Cards */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <Card className="p-6 bg-white border-slate-200">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-2xl border border-brand-100">
+            <Card className="p-6 bg-white border-navy/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-2xl border border-navy/10">
                 ☕
               </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 className="mt-4 text-base font-bold text-navy">
                 Comfort-Aware Pacing
               </h3>
-              <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+              <p className="mt-1 text-xs text-ink/70 leading-relaxed">
                 We calibrate morning start times, breaks, and daily activity density so your holiday never feels like a rush.
               </p>
             </Card>
 
-            <Card className="p-6 bg-white border-slate-200">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-2xl border border-emerald-100">
+            <Card className="p-6 bg-white border-navy/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-2xl border border-navy/10">
                 🔀
               </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 className="mt-4 text-base font-bold text-navy">
                 Controlled Divergence
               </h3>
-              <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+              <p className="mt-1 text-xs text-ink/70 leading-relaxed">
                 Branch into sub-group activities (trekking vs tea lounge) while always reuniting at planned meeting points.
               </p>
             </Card>
 
-            <Card className="p-6 bg-white border-slate-200">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-2xl border border-amber-100">
+            <Card className="p-6 bg-white border-navy/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-2xl border border-navy/10">
                 🧗
               </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
+              <h3 className="mt-4 text-base font-bold text-navy">
                 Matched Itinerary Styles
               </h3>
-              <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+              <p className="mt-1 text-xs text-ink/70 leading-relaxed">
                 Empowers Globetrottr to generate and suggest the perfect itinerary: Relaxed, Balanced, or Adventure.
               </p>
             </Card>
@@ -314,7 +315,7 @@ export default function PreferenceQuiz() {
       {viewMode === 'quiz' && (
         <div className="space-y-6">
           {/* Progress Bar */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-xs">
             <QuizProgressBar
               currentStep={currentStep}
               totalSteps={QUIZ_STEPS.length}
@@ -346,8 +347,8 @@ export default function PreferenceQuiz() {
           />
 
           {/* Navigation Controls */}
-          <div className="flex items-center justify-between pt-6 border-t border-slate-200">
-            <Button variant="ghost" onClick={handlePrevStep} className="text-slate-600">
+          <div className="flex items-center justify-between pt-6 border-t border-navy/10">
+            <Button variant="ghost" onClick={handlePrevStep} className="text-ink/60 hover:text-navy">
               ← {currentStep === 1 ? 'Back to Intro' : 'Previous Step'}
             </Button>
 

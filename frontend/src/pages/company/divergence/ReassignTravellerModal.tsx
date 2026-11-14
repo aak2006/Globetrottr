@@ -44,27 +44,27 @@ function ReassignForm({
 
   return (
     <div className="space-y-4 pt-2">
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <div className="rounded-xl border border-navy/10 bg-cream p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="font-bold text-slate-900 text-sm">{traveller.name}</h4>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">ID: {traveller.traveller_id}</p>
+            <h4 className="font-bold text-navy text-sm">{traveller.name}</h4>
+            <p className="text-xs text-ink/50 font-mono mt-0.5">ID: {traveller.traveller_id}</p>
           </div>
           <span
-            className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white shadow-2xs"
-            style={{ backgroundColor: currentGroup?.color || '#334155' }}
+            className="rounded-md px-2.5 py-0.5 text-xs font-bold text-white shadow-xs"
+            style={{ backgroundColor: currentGroup?.color || '#124076' }}
           >
             Current: {currentGroup?.name}
           </span>
         </div>
 
-        <p className="mt-2.5 text-xs text-slate-600">
+        <p className="mt-2.5 text-xs text-ink/70">
           <strong>Contact:</strong> {traveller.phone}
         </p>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
+        <label className="text-xs font-bold uppercase tracking-wider text-navy block">
           Select New Subgroup:
         </label>
         <Select
@@ -75,13 +75,13 @@ function ReassignForm({
           value={targetSubgroupId}
           onChange={(e) => setTargetSubgroupId(e.target.value)}
         />
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-ink/50">
           * Note: Reassigning automatically removes {traveller.name} from {currentGroup?.name}.
           Travellers are strictly unique per subgroup.
         </p>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy/10">
         <Button variant="ghost" onClick={onClose} disabled={isLoading}>
           Cancel
         </Button>

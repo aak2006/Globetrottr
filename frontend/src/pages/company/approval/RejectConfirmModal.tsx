@@ -39,18 +39,18 @@ export default function RejectConfirmModal({
       className="max-w-md"
     >
       <div className="space-y-4 pt-2">
-        <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
+        <div className="rounded-xl border border-flame/30 bg-flame/5 p-4">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-red-900 capitalize">
+            <span className="font-bold text-flame-dark capitalize">
               {option.style} Itinerary
             </span>
             <Badge variant="danger">Mark as Rejected</Badge>
           </div>
-          <p className="mt-1 text-xs text-slate-500 font-mono">ID: {option.option_id}</p>
-          <p className="mt-2 text-sm text-slate-600 line-clamp-2">{option.summary}</p>
+          <p className="mt-1 text-xs text-ink/60 font-mono">ID: {option.option_id}</p>
+          <p className="mt-2 text-sm text-ink/70 line-clamp-2">{option.summary}</p>
         </div>
 
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink/70">
           Please confirm you wish to reject this itinerary option. You may provide an optional reason
           or feedback notes below:
         </p>
@@ -64,15 +64,14 @@ export default function RejectConfirmModal({
           helperText="Reason is recorded locally for internal company review."
         />
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy/10">
           <Button variant="ghost" onClick={handleClose} disabled={isLoading}>
             Cancel
           </Button>
           <Button
-            variant="danger"
+            variant="dangerSolid"
             onClick={handleConfirm}
             loading={isLoading}
-            className="bg-red-600 hover:bg-red-700 text-white"
           >
             Confirm Rejection
           </Button>

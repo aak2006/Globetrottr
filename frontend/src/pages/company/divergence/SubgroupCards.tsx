@@ -21,10 +21,10 @@ export default function SubgroupCards({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-bold tracking-tight text-slate-900">
+          <h3 className="text-xl font-bold tracking-tight text-navy">
             Active Subgroups & Member Rosters
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-ink/70">
             Each subgroup follows its own specialized schedule. Travellers belong to strictly one subgroup at a time.
           </p>
         </div>
@@ -39,23 +39,23 @@ export default function SubgroupCards({
           return (
             <div
               key={group.subgroup_id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs hover:shadow-sm transition-all"
+              className="flex flex-col justify-between rounded-xl border border-navy/10 bg-white p-6 shadow-xs hover:shadow-sm transition-all"
             >
               <div>
                 {/* Header */}
-                <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-4">
+                <div className="flex items-start justify-between gap-2 border-b border-navy/10 pb-4">
                   <div className="flex items-center gap-3">
                     <span
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl text-2xl shadow-2xs text-white"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl shadow-xs text-white"
                       style={{ backgroundColor: group.color }}
                     >
                       {group.icon}
                     </span>
                     <div>
-                      <h4 className="text-lg font-bold text-slate-900">
+                      <h4 className="text-base font-bold text-navy">
                         {group.name}
                       </h4>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-ink/60">
                         {group.activity.intensity} Intensity
                       </span>
                     </div>
@@ -69,7 +69,7 @@ export default function SubgroupCards({
                         ? 'danger'
                         : group.status === 'Returning'
                         ? 'warning'
-                        : 'info'
+                        : 'navy'
                     }
                   >
                     {group.status}
@@ -77,41 +77,41 @@ export default function SubgroupCards({
                 </div>
 
                 {/* Leader Contact Card */}
-                <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 border border-slate-100 text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                <div className="mt-4 rounded-lg bg-cream p-3.5 border border-navy/10 text-xs">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-ink/50 block">
                     Designated Subgroup Leader
                   </span>
                   <div className="flex items-center justify-between mt-1">
-                    <span className="font-bold text-slate-900">{group.leader.name}</span>
-                    <span className="text-slate-500 font-mono">{group.leader.phone}</span>
+                    <span className="font-bold text-navy">{group.leader.name}</span>
+                    <span className="text-ink/60 font-mono">{group.leader.phone}</span>
                   </div>
-                  <span className="text-[11px] text-slate-500 block">{group.leader.role}</span>
+                  <span className="text-[11px] text-ink/60 block">{group.leader.role}</span>
                 </div>
 
                 {/* Activity & Timings */}
                 <div className="mt-4 space-y-2 text-xs">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                    <span className="text-[10px] uppercase font-bold text-ink/50 block">
                       Current Activity
                     </span>
-                    <span className="font-bold text-slate-900 text-sm block">
+                    <span className="font-bold text-navy text-sm block">
                       {group.activity.name}
                     </span>
-                    <p className="text-slate-600 text-xs mt-0.5 leading-relaxed">
+                    <p className="text-ink/70 text-xs mt-0.5 leading-relaxed">
                       {group.activity.description}
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-slate-600">
+                  <div className="pt-2 border-t border-navy/10 grid grid-cols-2 gap-2 text-ink/70">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Location</span>
+                      <span className="text-[10px] uppercase font-bold text-ink/50 block">Location</span>
                       <span className="truncate block font-medium" title={group.location.address}>
                         📍 {group.location.name}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Schedule Window</span>
-                      <span className="font-medium">
+                      <span className="text-[10px] uppercase font-bold text-ink/50 block">Schedule Window</span>
+                      <span className="font-medium text-navy">
                         ⏰ {group.start_time} – {group.expected_completion_time}
                       </span>
                     </div>
@@ -119,15 +119,15 @@ export default function SubgroupCards({
                 </div>
 
                 {/* Assigned Travellers Roster */}
-                <div className="mt-5 pt-4 border-t border-slate-100">
+                <div className="mt-5 pt-4 border-t border-navy/10">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-navy">
                       Assigned Travellers ({groupTravellers.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => onInspectSubgroup(group.subgroup_id)}
-                      className="text-[11px] font-semibold text-brand-600 hover:underline"
+                      className="text-[11px] font-semibold text-sage hover:text-sage-dark hover:underline"
                     >
                       Focus Group Map
                     </button>
@@ -137,13 +137,13 @@ export default function SubgroupCards({
                     {groupTravellers.map((traveller) => (
                       <div
                         key={traveller.traveller_id}
-                        className="flex items-center justify-between rounded-xl bg-slate-50/80 px-3 py-2 text-xs border border-slate-100 hover:bg-slate-100/70 transition-colors"
+                        className="flex items-center justify-between rounded-lg bg-cream/50 px-3 py-2 text-xs border border-navy/10 hover:bg-cream transition-colors"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-700">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cream text-[10px] font-bold text-navy border border-navy/10">
                             {traveller.name[0]}
                           </span>
-                          <span className="font-medium text-slate-800 truncate">
+                          <span className="font-medium text-navy truncate">
                             {traveller.name}
                           </span>
                         </div>
@@ -152,7 +152,7 @@ export default function SubgroupCards({
                           size="sm"
                           variant="ghost"
                           onClick={() => onOpenReassignModal(traveller)}
-                          className="text-[10px] px-2 py-0.5 h-auto text-brand-600 hover:bg-brand-50"
+                          className="text-[10px] px-2 py-0.5 h-auto text-sage hover:text-sage-dark"
                         >
                           Move ⇄
                         </Button>

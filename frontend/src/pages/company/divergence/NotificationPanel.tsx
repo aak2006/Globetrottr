@@ -25,11 +25,11 @@ export default function NotificationPanel({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-sm space-y-5">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div className="rounded-xl border border-navy/10 bg-white p-6 sm:p-7 shadow-xs space-y-5">
+      <div className="flex items-center justify-between border-b border-navy/10 pb-3">
         <div className="flex items-center gap-2">
           <span className="text-xl">🔔</span>
-          <h3 className="text-lg font-bold text-slate-900">
+          <h3 className="text-lg font-bold text-navy">
             Divergence Activity Log & Alerts
           </h3>
         </div>
@@ -46,21 +46,21 @@ export default function NotificationPanel({
 
       {/* Broadcast Form */}
       {showBroadcastForm && (
-        <form onSubmit={handleSend} className="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-3">
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+        <form onSubmit={handleSend} className="rounded-xl bg-cream p-4 border border-navy/10 space-y-3">
+          <h4 className="text-xs font-bold text-navy uppercase tracking-wider">
             Broadcast Advisory to Subgroup Leaders
           </h4>
           <Input
             placeholder="Alert title (e.g. Weather Shift / Transit Congestion)"
             value={broadcastTitle}
             onChange={(e) => setBroadcastTitle(e.target.value)}
-            className="text-xs"
+            className="text-xs bg-white"
           />
           <Input
             placeholder="Detailed instructions for leaders..."
             value={broadcastMessage}
             onChange={(e) => setBroadcastMessage(e.target.value)}
-            className="text-xs"
+            className="text-xs bg-white"
           />
           <div className="flex justify-end gap-2 pt-1">
             <Button
@@ -88,24 +88,24 @@ export default function NotificationPanel({
           return (
             <div
               key={notif.id}
-              className={`rounded-2xl p-4 border transition-all text-xs ${
+              className={`rounded-xl p-4 border transition-all text-xs ${
                 isWarning
-                  ? 'border-red-300 bg-red-50 text-red-950'
+                  ? 'border-flame/30 bg-flame/5 text-navy'
                   : isImportant
-                  ? 'border-amber-200 bg-amber-50/70 text-amber-950'
-                  : 'border-slate-100 bg-slate-50/70 text-slate-800'
+                  ? 'border-sun-dark/40 bg-sun/30 text-navy'
+                  : 'border-navy/10 bg-cream/40 text-ink/80'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
                 <div className="flex items-center gap-1.5 font-bold">
                   <span>{isWarning ? '⚠️' : isImportant ? '⏱️' : 'ℹ️'}</span>
-                  <span className="text-sm">{notif.title}</span>
+                  <span className="text-sm text-navy">{notif.title}</span>
                 </div>
-                <span className="text-[10px] text-slate-400 font-mono font-medium">
+                <span className="text-[10px] text-ink/50 font-mono font-medium">
                   {notif.timestamp}
                 </span>
               </div>
-              <p className="leading-relaxed pl-5 text-slate-600">{notif.message}</p>
+              <p className="leading-relaxed pl-5 text-ink/70">{notif.message}</p>
             </div>
           )
         })}

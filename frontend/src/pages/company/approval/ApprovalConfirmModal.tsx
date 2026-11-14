@@ -34,35 +34,34 @@ export default function ApprovalConfirmModal({
       className="max-w-md"
     >
       <div className="space-y-4 pt-2">
-        <div className="rounded-xl border border-green-200 bg-green-50/70 p-4">
+        <div className="rounded-xl border border-sage/30 bg-mint/30 p-4">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-brand-700">
+            <span className="font-bold text-navy">
               {styleDisplayNames[option.style] || option.style}
             </span>
             <Badge variant="success">Ready for Approval</Badge>
           </div>
-          <p className="mt-1 text-xs text-slate-500 font-mono">ID: {option.option_id}</p>
-          <p className="mt-2 text-sm text-slate-600 line-clamp-2">{option.summary}</p>
-          <div className="mt-3 flex items-center gap-4 text-xs font-medium text-slate-700">
+          <p className="mt-1 text-xs text-ink/60 font-mono">ID: {option.option_id}</p>
+          <p className="mt-2 text-sm text-ink/70 line-clamp-2">{option.summary}</p>
+          <div className="mt-3 flex items-center gap-4 text-xs font-medium text-navy">
             <span>📅 {option.days.length} Days</span>
             <span>📍 {totalActivities} Scheduled Activities</span>
           </div>
         </div>
 
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink/70">
           Are you sure you want to approve this itinerary? Once approved, this option will be marked
           as the confirmed itinerary baseline for travellers.
         </p>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy/10">
           <Button variant="ghost" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
           <Button
-            variant="secondary"
+            variant="primary"
             onClick={onConfirm}
             loading={isLoading}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
           >
             Confirm Approval
           </Button>

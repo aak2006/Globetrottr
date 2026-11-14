@@ -402,7 +402,7 @@ export default function ItineraryApproval() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-4">
         <Spinner size="lg" />
-        <p className="text-sm font-medium text-slate-600">
+        <p className="text-sm font-medium text-ink/70">
           Loading itinerary approval dashboard...
         </p>
       </div>
@@ -412,16 +412,16 @@ export default function ItineraryApproval() {
   return (
     <div className="space-y-8 pb-16">
       {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <Link to="/company/dashboard" className="hover:text-brand-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <Link to="/company/dashboard" className="hover:text-sage transition-colors">
           Company Dashboard
         </Link>
         <span>/</span>
-        <span className="text-slate-400">Trips</span>
+        <span className="text-ink/40">Trips</span>
         <span>/</span>
-        <span className="font-mono text-slate-700">{trip?.trip_id || tripId}</span>
+        <span className="font-mono text-ink/70">{trip?.trip_id || tripId}</span>
         <span>/</span>
-        <span className="text-brand-600 font-semibold">Itinerary Approval</span>
+        <span className="text-sage font-semibold">Itinerary Approval</span>
       </nav>
 
       {/* Floating Notification Banner */}
@@ -436,11 +436,11 @@ export default function ItineraryApproval() {
       )}
 
       {/* SECTION A: Page Header */}
-      <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <header className="rounded-xl border border-navy/10 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-brand-50 px-3 py-1 font-mono text-xs font-semibold text-brand-700 border border-brand-100">
+              <span className="rounded-md bg-cream px-3 py-1 font-mono text-xs font-semibold text-navy border border-navy/10">
                 {trip?.trip_id || tripId}
               </span>
               <Badge variant={isCurrentApproved ? 'success' : 'warning'}>
@@ -448,30 +448,30 @@ export default function ItineraryApproval() {
               </Badge>
             </div>
 
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-2 text-4xl font-bold tracking-tight text-navy">
               Itinerary Approval
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-ink/70">
               Review, customise and approve AI-generated travel itineraries.
             </p>
           </div>
 
           {/* Trip Meta Badges */}
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-100 text-xs">
-            <div className="flex items-center gap-1.5 font-medium text-slate-700">
-              <span className="text-brand-600">📍</span>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-cream p-3.5 border border-navy/10 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-navy">
+              <span className="text-sage">📍</span>
               <span><strong>Trip:</strong> {trip?.title} ({trip?.destination})</span>
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="flex items-center gap-1.5 font-medium text-slate-700">
-              <span className="text-brand-600">👥</span>
+            <span className="text-navy/20">|</span>
+            <div className="flex items-center gap-1.5 font-medium text-navy">
+              <span className="text-sage">👥</span>
               <span>{trip?.traveller_count || 18} Travellers</span>
             </div>
             {trip?.start_date && (
               <>
-                <span className="text-slate-300">|</span>
-                <div className="flex items-center gap-1.5 font-medium text-slate-700">
-                  <span className="text-brand-600">📅</span>
+                <span className="text-navy/20">|</span>
+                <div className="flex items-center gap-1.5 font-medium text-navy">
+                  <span className="text-sage">📅</span>
                   <span>{trip.start_date} – {trip.end_date}</span>
                 </div>
               </>
@@ -484,8 +484,8 @@ export default function ItineraryApproval() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Generated Itinerary Options</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-2xl font-bold text-navy">Generated Itinerary Options</h2>
+            <p className="text-xs text-ink/70">
               Compare the 3 AI-generated styles tailored to different pace and comfort profiles.
             </p>
           </div>
@@ -494,7 +494,7 @@ export default function ItineraryApproval() {
             size="sm"
             variant="ghost"
             onClick={handleResetDemoData}
-            className="text-xs text-slate-400 hover:text-slate-600"
+            className="text-xs text-ink/60 hover:text-navy"
             title="Reset storage to original demo data"
           >
             ↺ Reset Demo Data
@@ -523,15 +523,15 @@ export default function ItineraryApproval() {
       {/* SECTION C & D: Detailed Itinerary View & Approval Workflow */}
       <section className="space-y-6">
         {/* Selected Option Sticky Actions Bar */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Left title & summary */}
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-slate-400">
+                <span className="font-mono text-xs font-semibold text-ink/50">
                   {currentOption?.option_id}
                 </span>
-                <h3 className="text-lg font-bold text-slate-900 capitalize">
+                <h3 className="text-xl font-bold text-navy capitalize">
                   {currentOption?.style} Itinerary Schedule
                 </h3>
                 {isCurrentApproved && (
@@ -545,12 +545,12 @@ export default function ItineraryApproval() {
                 )}
 
                 {hasUnsavedChanges && (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 animate-pulse">
+                  <span className="rounded-full bg-sun/40 px-2.5 py-0.5 text-xs font-semibold text-navy border border-sun-dark/30 animate-pulse">
                     ● Unsaved Changes
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 max-w-2xl">
+              <p className="text-xs text-ink/70 max-w-2xl">
                 {currentOption?.summary}
               </p>
             </div>
@@ -574,7 +574,7 @@ export default function ItineraryApproval() {
                     variant="ghost"
                     size="sm"
                     onClick={handleDiscardChanges}
-                    className="text-xs text-slate-500 hover:text-slate-700"
+                    className="text-xs text-ink/60 hover:text-navy"
                   >
                     Discard
                   </Button>
@@ -592,26 +592,22 @@ export default function ItineraryApproval() {
 
               {/* Reject Button */}
               <Button
-                variant="outline"
+                variant="danger"
                 size="sm"
                 onClick={() => setIsRejectModalOpen(true)}
                 disabled={isApproving || isRejecting}
-                className="text-xs font-semibold text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700"
+                className="text-xs font-semibold"
               >
                 ✕ Reject Itinerary
               </Button>
 
               {/* Approve Button */}
               <Button
-                variant="secondary"
+                variant={isCurrentApproved ? 'outline' : 'primary'}
                 size="sm"
                 onClick={() => setIsApprovalModalOpen(true)}
                 disabled={isCurrentApproved || isApproving || isRejecting}
-                className={`text-xs font-semibold shadow-xs ${
-                  isCurrentApproved
-                    ? 'bg-slate-200 text-slate-500 cursor-not-allowed hover:bg-slate-200'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                }`}
+                className="text-xs font-semibold shadow-xs"
               >
                 {isCurrentApproved ? '✓ Already Approved' : '✓ Approve Itinerary'}
               </Button>
@@ -621,9 +617,9 @@ export default function ItineraryApproval() {
 
         {/* Detailed Days & Activities */}
         {isLoadingOption ? (
-          <div className="flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-2xl border border-slate-200 bg-white p-12">
+          <div className="flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-xl border border-navy/10 bg-white p-12">
             <Spinner size="md" />
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-ink/60">
               Loading itinerary timeline...
             </p>
           </div>

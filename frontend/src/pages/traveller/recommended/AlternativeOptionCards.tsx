@@ -27,10 +27,10 @@ export default function AlternativeOptionCards({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-xl font-bold tracking-tight text-slate-900">
+        <h3 className="text-xl font-bold tracking-tight text-navy">
           Want to explore other experiences?
         </h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-ink/70">
           These approved alternative itineraries are also available for your group. You can preview their day-wise schedules or select one as your preferred plan.
         </p>
       </div>
@@ -44,65 +44,65 @@ export default function AlternativeOptionCards({
           return (
             <div
               key={opt.option_id}
-              className={`flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-2xs transition-all ${
+              className={`flex flex-col justify-between rounded-xl border bg-white p-5 shadow-xs transition-all ${
                 isSelected
-                  ? 'border-emerald-500 ring-2 ring-emerald-200'
+                  ? 'border-sage ring-2 ring-sage/30'
                   : isCurrentlyViewing
-                  ? 'border-brand-400 bg-brand-50/20'
-                  : 'border-slate-200 hover:border-slate-300'
+                  ? 'border-navy ring-1 ring-navy/20 bg-cream/30'
+                  : 'border-navy/10 hover:border-navy/30'
               }`}
             >
               <div>
                 {/* Header */}
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-xl border border-slate-100">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-cream text-xl border border-navy/10">
                       {icon}
                     </span>
                     <div>
-                      <h4 className="text-base font-bold text-slate-900">
+                      <h4 className="text-base font-bold text-navy">
                         {opt.title}
                       </h4>
-                      <span className="text-[10px] text-slate-400 uppercase font-mono">
+                      <span className="text-[10px] text-ink/40 uppercase font-mono">
                         {opt.option_id}
                       </span>
                     </div>
                   </div>
 
                   {isSelected && (
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                    <span className="rounded-md bg-sage text-cream px-2.5 py-0.5 text-xs font-bold">
                       ✓ Selected
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-ink/70 line-clamp-2 leading-relaxed">
                   {opt.summary}
                 </p>
 
                 {/* Parameters Pill Grid */}
-                <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+                <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-lg bg-cream p-2.5 text-[11px] border border-navy/10">
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Pace</span>
-                    <span className="font-semibold text-slate-700">{opt.travel_pace_label.split(' ')[0]}</span>
+                    <span className="text-[9px] uppercase font-bold text-ink/50 block">Pace</span>
+                    <span className="font-semibold text-navy">{opt.travel_pace_label.split(' ')[0]}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Walking</span>
-                    <span className="font-semibold text-slate-700">{opt.walking_intensity}</span>
+                    <span className="text-[9px] uppercase font-bold text-ink/50 block">Walking</span>
+                    <span className="font-semibold text-navy">{opt.walking_intensity}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Free Time</span>
-                    <span className="font-semibold text-slate-700">{opt.free_time_label.split(' ')[0]}</span>
+                    <span className="text-[9px] uppercase font-bold text-ink/50 block">Free Time</span>
+                    <span className="font-semibold text-navy">{opt.free_time_label.split(' ')[0]}</span>
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div className="mt-5 pt-3 border-t border-navy/10 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => onInspectOption(opt)}
-                  className="text-xs font-semibold text-brand-600 hover:text-brand-800 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-sage hover:text-sage-dark hover:underline cursor-pointer"
                 >
                   {isCurrentlyViewing ? 'Viewing Below ↓' : 'View Itinerary →'}
                 </button>
@@ -111,9 +111,7 @@ export default function AlternativeOptionCards({
                   size="sm"
                   variant={isSelected ? 'secondary' : 'outline'}
                   onClick={() => onChooseOption(opt)}
-                  className={`text-xs font-bold ${
-                    isSelected ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''
-                  }`}
+                  className="text-xs font-bold"
                 >
                   {isSelected ? '✓ Chosen Plan' : 'Choose This'}
                 </Button>

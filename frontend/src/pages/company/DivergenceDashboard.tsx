@@ -164,16 +164,16 @@ export default function DivergenceDashboard() {
   return (
     <div className="space-y-8 pb-16">
       {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <Link to="/company/dashboard" className="hover:text-brand-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <Link to="/company/dashboard" className="hover:text-sage transition-colors">
           Company Dashboard
         </Link>
         <span>/</span>
-        <span className="text-slate-400">Trips</span>
+        <span className="text-ink/40">Trips</span>
         <span>/</span>
-        <span className="font-mono text-slate-700">{trip.trip_id}</span>
+        <span className="font-mono text-ink/70">{trip.trip_id}</span>
         <span>/</span>
-        <span className="text-brand-600 font-semibold">Controlled Divergence</span>
+        <span className="text-sage font-semibold">Controlled Divergence</span>
       </nav>
 
       {/* Floating Action Banner */}

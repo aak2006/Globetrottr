@@ -172,14 +172,14 @@ export default function ItineraryOptions() {
   return (
     <div className="space-y-8 pb-16">
       {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <Link to="/" className="hover:text-brand-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <Link to="/" className="hover:text-sage transition-colors">
           Home
         </Link>
         <span>/</span>
-        <span className="text-slate-400">Traveller</span>
+        <span className="text-ink/40">Traveller</span>
         <span>/</span>
-        <span className="text-brand-600 font-semibold">Itinerary Options</span>
+        <span className="text-sage font-semibold">Itinerary Options</span>
       </nav>
 
       {/* Floating Notification Banner */}
@@ -194,14 +194,14 @@ export default function ItineraryOptions() {
       )}
 
       {/* SECTION A: Page Header */}
-      <header className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <header className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-brand-50 px-3 py-1 font-mono text-xs font-bold text-brand-700 border border-brand-100">
+              <span className="rounded-md bg-cream px-3 py-1 font-mono text-xs font-bold text-navy border border-navy/10">
                 {trip.trip_id}
               </span>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
+              <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
                 📍 {trip.destination}
               </span>
               {selectedRecord && (
@@ -211,26 +211,26 @@ export default function ItineraryOptions() {
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
               {trip.title}
             </h1>
 
-            <p className="text-base text-slate-600">
+            <p className="text-base text-ink/70">
               {trip.intro_message}
             </p>
           </div>
 
           {/* Trip Meta Badges */}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-100 text-xs sm:self-start">
-            <div className="font-semibold text-slate-700">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-cream p-4 border border-navy/10 text-xs sm:self-start">
+            <div className="font-semibold text-navy">
               📅 {trip.total_days} Days
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="font-semibold text-slate-700">
+            <span className="text-navy/20">|</span>
+            <div className="font-semibold text-navy">
               {trip.start_date} to {trip.end_date}
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="font-semibold text-slate-700">
+            <span className="text-navy/20">|</span>
+            <div className="font-semibold text-navy">
               👥 {trip.group_size} Travellers
             </div>
           </div>
@@ -238,7 +238,7 @@ export default function ItineraryOptions() {
 
         {/* Quiz recommendation notice if completed */}
         {quizRecommendedStyle && (
-          <div className="mt-5 flex items-center justify-between rounded-2xl bg-accent/30 p-3.5 border border-accent/60 text-xs text-brand-900">
+          <div className="mt-5 flex items-center justify-between rounded-lg bg-sun/30 p-3.5 border border-sun-dark/30 text-xs text-navy">
             <div className="flex items-center gap-2">
               <span className="text-base">✨</span>
               <span>
@@ -249,7 +249,7 @@ export default function ItineraryOptions() {
             </div>
             <Link
               to="/traveller/quiz"
-              className="font-bold underline hover:text-brand-700 shrink-0 hidden sm:inline"
+              className="font-bold underline text-sage hover:text-sage-dark shrink-0 hidden sm:inline"
             >
               Retake Quiz
             </Link>
@@ -258,7 +258,7 @@ export default function ItineraryOptions() {
 
         {/* Selected Banner Reminder */}
         {selectedRecord && (
-          <div className="mt-4 flex items-center justify-between rounded-2xl bg-emerald-50 p-3.5 border border-emerald-200 text-xs text-emerald-900">
+          <div className="mt-4 flex items-center justify-between rounded-lg bg-mint/40 p-3.5 border border-sage/30 text-xs text-sage-dark">
             <div className="flex items-center gap-2">
               <span>✓</span>
               <span>
@@ -268,7 +268,7 @@ export default function ItineraryOptions() {
             <button
               type="button"
               onClick={handleClearSelection}
-              className="text-xs font-semibold text-emerald-800 underline hover:text-emerald-950 cursor-pointer"
+              className="text-xs font-semibold text-sage-dark underline hover:text-navy cursor-pointer"
             >
               Change Selection
             </button>
@@ -291,10 +291,10 @@ export default function ItineraryOptions() {
           {/* SECTION B: Three Option Cards */}
           <section className="space-y-4">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-2xl font-bold tracking-tight text-navy">
                 Explore Three Itinerary Styles
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-ink/70">
                 Select between a slower-paced relaxing retreat, a classic sightseeing balance, or an active adventure.
               </p>
             </div>

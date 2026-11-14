@@ -14,32 +14,24 @@ const STYLE_THEMES: Record<
   ItineraryStyle,
   {
     icon: string
-    badgeBg: string
     borderActive: string
     accentColor: string
-    headerGradient: string
   }
 > = {
   relaxed: {
     icon: '☕',
-    badgeBg: 'bg-teal-50 text-teal-800 border-teal-200',
-    borderActive: 'border-teal-500 ring-2 ring-teal-200',
-    accentColor: 'text-teal-700',
-    headerGradient: 'from-teal-500/10 to-emerald-500/5',
+    borderActive: 'border-sage ring-2 ring-sage/30',
+    accentColor: 'text-sage',
   },
   balanced: {
     icon: '⚖️',
-    badgeBg: 'bg-brand-50 text-brand-800 border-brand-200',
-    borderActive: 'border-brand-500 ring-2 ring-brand-200',
-    accentColor: 'text-brand-600',
-    headerGradient: 'from-brand-500/10 to-sky-500/5',
+    borderActive: 'border-navy ring-2 ring-navy/20',
+    accentColor: 'text-navy',
   },
   adventure: {
     icon: '🧗',
-    badgeBg: 'bg-amber-50 text-amber-900 border-amber-200',
-    borderActive: 'border-amber-500 ring-2 ring-amber-200',
-    accentColor: 'text-amber-700',
-    headerGradient: 'from-amber-500/10 to-orange-500/5',
+    borderActive: 'border-sun-dark ring-2 ring-sun/40',
+    accentColor: 'text-sun-dark',
   },
 }
 
@@ -58,32 +50,32 @@ export default function TravellerOptionCard({
 
   return (
     <div
-      className={`group relative flex flex-col justify-between rounded-3xl border bg-white p-6 transition-all duration-200 shadow-sm hover:shadow-md ${
+      className={`group relative flex flex-col justify-between rounded-xl border bg-white p-6 transition-all duration-200 shadow-xs hover:shadow-sm ${
         isSelected
-          ? `${theme.borderActive} shadow-md ring-2`
-          : 'border-slate-200 hover:border-slate-300'
+          ? `${theme.borderActive} shadow-sm ring-2`
+          : 'border-navy/10 hover:border-navy/30'
       }`}
     >
       <div>
         {/* Top Badges */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-50 text-2xl border border-slate-100 shadow-2xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-cream text-2xl border border-navy/10 shadow-xs">
               {theme.icon}
             </span>
             <div>
-              <span className="font-mono text-[10px] text-slate-400 block uppercase">
+              <span className="font-mono text-[10px] text-ink/40 block uppercase">
                 {option.option_id}
               </span>
-              <h3 className="text-xl font-bold text-slate-900">{option.title}</h3>
+              <h3 className="text-xl font-bold text-navy">{option.title}</h3>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
             {isRecommended && (
-              <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-brand-900 shadow-2xs animate-pulse">
+              <Badge variant="warning" className="text-[11px] font-bold">
                 ★ Quiz Match
-              </span>
+              </Badge>
             )}
             {isSelected && (
               <Badge variant="success" className="text-xs font-bold">
@@ -97,53 +89,53 @@ export default function TravellerOptionCard({
         <p className={`text-xs font-semibold ${theme.accentColor} mb-2`}>
           {option.tagline}
         </p>
-        <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+        <p className="text-xs text-ink/70 leading-relaxed line-clamp-3">
           {option.summary}
         </p>
 
         {/* Quick Parameters Grid */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-2xl bg-slate-50 p-3.5 text-xs">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-lg bg-cream p-3.5 text-xs border border-navy/10">
           <div>
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+            <span className="text-[10px] uppercase font-semibold text-ink/50 block">
               Trip Duration
             </span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-navy">
               {option.days.length} Days ({totalActivities} activities)
             </span>
           </div>
 
           <div>
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+            <span className="text-[10px] uppercase font-semibold text-ink/50 block">
               Daily Density
             </span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-navy">
               {option.daily_activity_count}
             </span>
           </div>
 
           <div>
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+            <span className="text-[10px] uppercase font-semibold text-ink/50 block">
               Walking Intensity
             </span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-navy">
               {option.walking_intensity} Walking
             </span>
           </div>
 
           <div>
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+            <span className="text-[10px] uppercase font-semibold text-ink/50 block">
               Travel Pace
             </span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-navy">
               {option.travel_pace_label}
             </span>
           </div>
 
-          <div className="col-span-2 pt-1 border-t border-slate-200/60">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+          <div className="col-span-2 pt-1 border-t border-navy/10">
+            <span className="text-[10px] uppercase font-semibold text-ink/50 block">
               Free-Time Availability
             </span>
-            <span className="font-medium text-slate-700">
+            <span className="font-medium text-ink/80">
               {option.free_time_label}
             </span>
           </div>
@@ -151,10 +143,10 @@ export default function TravellerOptionCard({
 
         {/* Key Highlights */}
         <div className="mt-5">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-ink/50 block mb-2">
             Signature Highlights
           </span>
-          <ul className="space-y-1.5 text-xs text-slate-600">
+          <ul className="space-y-1.5 text-xs text-ink/80">
             {option.highlights.map((highlight, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span className={`${theme.accentColor} font-bold text-sm leading-none`}>•</span>
@@ -166,16 +158,12 @@ export default function TravellerOptionCard({
       </div>
 
       {/* Action Buttons */}
-      <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-2.5">
+      <div className="mt-6 pt-4 border-t border-navy/10 flex flex-col gap-2.5">
         <Button
           variant={isSelected ? 'secondary' : 'primary'}
           size="md"
           onClick={onChooseOption}
-          className={`w-full font-bold shadow-xs ${
-            isSelected
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              : ''
-          }`}
+          className="w-full font-bold shadow-xs"
         >
           {isSelected ? '✓ Your Selected Option' : 'Choose This Option'}
         </Button>
@@ -184,7 +172,7 @@ export default function TravellerOptionCard({
           variant="outline"
           size="sm"
           onClick={onViewFullItinerary}
-          className="w-full text-xs font-semibold text-slate-700 hover:text-brand-600"
+          className="w-full text-xs font-semibold"
         >
           View Full Itinerary →
         </Button>

@@ -166,12 +166,12 @@ export default function RecommendedItinerary() {
   if (!hasApprovedOptions) {
     return (
       <div className="space-y-6">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Link to="/" className="hover:text-brand-600 transition-colors">Home</Link>
+        <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+          <Link to="/" className="hover:text-sage transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-slate-400">Traveller</span>
+          <span className="text-ink/40">Traveller</span>
           <span>/</span>
-          <span className="text-brand-600 font-semibold">Recommended Itinerary</span>
+          <span className="text-sage font-semibold">Recommended Itinerary</span>
         </nav>
 
         <EmptyState
@@ -191,22 +191,22 @@ export default function RecommendedItinerary() {
   if (!hasPreferences || !recommendation) {
     return (
       <div className="space-y-6">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Link to="/" className="hover:text-brand-600 transition-colors">Home</Link>
+        <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+          <Link to="/" className="hover:text-sage transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-slate-400">Traveller</span>
+          <span className="text-ink/40">Traveller</span>
           <span>/</span>
-          <span className="text-brand-600 font-semibold">Recommended Itinerary</span>
+          <span className="text-sage font-semibold">Recommended Itinerary</span>
         </nav>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-3xl border border-brand-100">
+        <div className="rounded-xl border border-navy/10 bg-white p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm space-y-5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-cream text-3xl border border-navy/10">
             🧭
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-navy">
             Tell Us What You Love First
           </h2>
-          <p className="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
+          <p className="text-sm text-ink/70 leading-relaxed max-w-lg mx-auto">
             We haven't received your travel preferences yet. Complete our quick 2-minute quiz
             so our system can match you with the best approved itinerary for your Munnar trip.
           </p>
@@ -221,7 +221,7 @@ export default function RecommendedItinerary() {
               variant="outline"
               size="lg"
               onClick={handleLoadSamplePreferences}
-              className="text-xs text-slate-600"
+              className="text-xs text-ink/70"
             >
               Demo with Sample Preferences
             </Button>
@@ -240,12 +240,12 @@ export default function RecommendedItinerary() {
   return (
     <div className="space-y-10 pb-16">
       {/* Top Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <Link to="/" className="hover:text-brand-600 transition-colors">Home</Link>
+      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
+        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
         <span>/</span>
-        <span className="text-slate-400">Traveller</span>
+        <span className="text-ink/40">Traveller</span>
         <span>/</span>
-        <span className="text-brand-600 font-semibold">Recommended Itinerary</span>
+        <span className="text-sage font-semibold">Recommended Itinerary</span>
       </nav>
 
       {/* Floating Notification */}
@@ -260,50 +260,50 @@ export default function RecommendedItinerary() {
       )}
 
       {/* SECTION 3: Page Header */}
-      <header className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <header className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-brand-50 px-3 py-1 font-mono text-xs font-bold text-brand-700 border border-brand-100">
+              <span className="rounded-md bg-cream px-3 py-1 font-mono text-xs font-bold text-navy border border-navy/10">
                 {trip?.trip_id || tripId}
               </span>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
+              <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
                 📍 {trip?.destination || 'Munnar'}
               </span>
               {selectedRecord && (
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-bold text-sage-dark border border-sage/30">
                   ✓ Chosen: {selectedRecord.style.toUpperCase()}
                 </span>
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
               Your Personalised Travel Plan
             </h1>
 
-            <p className="text-base text-slate-600">
+            <p className="text-base text-ink/70">
               We've matched your preferences with the best available group itinerary.
             </p>
           </div>
 
           {/* Trip Meta Badges */}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-100 text-xs sm:self-start">
-            <div className="font-semibold text-slate-700">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-cream p-4 border border-navy/10 text-xs sm:self-start">
+            <div className="font-semibold text-navy">
               <strong>Trip:</strong> {trip?.title || 'Munnar Group Getaway'}
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="font-semibold text-slate-700">
+            <span className="text-navy/20">|</span>
+            <div className="font-semibold text-navy">
               📅 {trip?.total_days || 3} Days
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="font-semibold text-slate-700">
+            <span className="text-navy/20">|</span>
+            <div className="font-semibold text-navy">
               {trip?.start_date || 'Dec 4'} to {trip?.end_date || 'Dec 6, 2026'}
             </div>
           </div>
         </div>
 
         {/* Retake / Edit Quiz banner link */}
-        <div className="mt-5 flex items-center justify-between rounded-2xl bg-slate-50 p-3.5 border border-slate-100 text-xs text-slate-600">
+        <div className="mt-5 flex items-center justify-between rounded-lg bg-cream/70 p-3.5 border border-navy/10 text-xs text-ink/70">
           <div className="flex items-center gap-2">
             <span>💡</span>
             <span>
@@ -313,7 +313,7 @@ export default function RecommendedItinerary() {
           </div>
           <Link
             to="/traveller/quiz"
-            className="font-bold text-brand-600 underline hover:text-brand-800 shrink-0 hidden sm:inline"
+            className="font-bold text-sage underline hover:text-sage-dark shrink-0 hidden sm:inline"
           >
             Edit Quiz Responses
           </Link>

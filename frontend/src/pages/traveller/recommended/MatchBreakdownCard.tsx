@@ -10,29 +10,29 @@ export default function MatchBreakdownCard({
   categoryScores,
 }: MatchBreakdownCardProps) {
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+    <div className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy/10 pb-5 mb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700 text-lg border border-brand-100">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cream text-navy text-lg border border-navy/10">
               📊
             </span>
-            <h3 className="text-xl font-bold text-slate-900">
+            <h3 className="text-xl font-bold text-navy">
               Preference Match Breakdown
             </h3>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-ink/70">
             How this itinerary aligns with each dimension of your travel style.
           </p>
         </div>
 
         {/* Overall Score Badge */}
-        <div className="flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-2.5 border border-brand-100 self-start sm:self-center">
+        <div className="flex items-center gap-3 rounded-xl bg-cream px-4 py-2.5 border border-navy/10 self-start sm:self-center">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 block">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-sage block">
               Estimated Alignment
             </span>
-            <span className="text-2xl font-black text-brand-900 leading-none">
+            <span className="text-2xl font-black text-navy leading-none">
               {overallScore}%
             </span>
           </div>
@@ -47,22 +47,22 @@ export default function MatchBreakdownCard({
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span>{cat.icon}</span>
-                <span className="font-bold text-slate-800">{cat.label}</span>
-                <span className="text-slate-400 font-normal hidden sm:inline">•</span>
-                <span className="text-slate-500 font-normal hidden sm:inline">{cat.feedback}</span>
+                <span className="font-bold text-navy">{cat.label}</span>
+                <span className="text-ink/30 font-normal hidden sm:inline">•</span>
+                <span className="text-ink/60 font-normal hidden sm:inline">{cat.feedback}</span>
               </div>
-              <span className="font-mono font-bold text-brand-700">{cat.score}%</span>
+              <span className="font-mono font-bold text-navy">{cat.score}%</span>
             </div>
 
             {/* Progress Bar */}
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-cream border border-navy/10">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  cat.score >= 90
-                    ? 'bg-emerald-500'
-                    : cat.score >= 75
-                    ? 'bg-brand-500'
-                    : 'bg-amber-500'
+                  cat.score >= 80
+                    ? 'bg-sage'
+                    : cat.score >= 60
+                    ? 'bg-sun-dark'
+                    : 'bg-flame'
                 }`}
                 style={{ width: `${cat.score}%` }}
               />
@@ -72,7 +72,7 @@ export default function MatchBreakdownCard({
       </div>
 
       {/* Scientific Disclaimer Note */}
-      <p className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 italic">
+      <p className="mt-6 pt-4 border-t border-navy/10 text-[11px] text-ink/50 italic">
         * Note: Match scores represent an estimated preference calculation derived from your mock quiz responses.
         Scores are designed to assist group travel planning and are not scientifically validated clinical assessments.
       </p>

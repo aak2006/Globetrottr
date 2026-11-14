@@ -26,14 +26,14 @@ export default function QuizStepView({
     <div className="space-y-8 animate-fadeIn">
       {/* Step Header */}
       <div>
-        <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-100">
+        <div className="inline-flex items-center gap-2 rounded-full bg-cream px-3 py-1 text-xs font-semibold text-navy border border-navy/10">
           <span>{step.icon}</span>
           <span>{step.title}</span>
         </div>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
           {step.heading}
         </h2>
-        <p className="mt-1 text-sm text-slate-500">{step.description}</p>
+        <p className="mt-1 text-sm text-ink/70">{step.description}</p>
       </div>
 
       {/* Questions */}
@@ -44,30 +44,30 @@ export default function QuizStepView({
           return (
             <div
               key={q.id}
-              className={`rounded-2xl border p-5 sm:p-6 transition-all ${
+              className={`rounded-xl border p-5 sm:p-6 transition-all ${
                 isError
-                  ? 'border-red-300 bg-red-50/20 shadow-xs'
-                  : 'border-slate-200/90 bg-white shadow-2xs'
+                  ? 'border-flame/40 bg-flame/5 shadow-xs'
+                  : 'border-navy/10 bg-white shadow-xs'
               }`}
             >
               {/* Question Header */}
               <div className="mb-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-navy">
                     {q.questionText}
-                    {q.required && <span className="ml-1 text-red-500">*</span>}
+                    {q.required && <span className="ml-1 text-flame">*</span>}
                   </h3>
                   {q.type === 'multiple' && (
-                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                    <span className="shrink-0 rounded-md bg-cream border border-navy/10 px-2 py-0.5 text-[11px] font-medium text-navy">
                       Multi-select
                     </span>
                   )}
                 </div>
                 {q.helperText && (
-                  <p className="mt-1 text-xs text-slate-500">{q.helperText}</p>
+                  <p className="mt-1 text-xs text-ink/60">{q.helperText}</p>
                 )}
                 {isError && (
-                  <p className="mt-2 text-xs font-semibold text-red-600" role="alert">
+                  <p className="mt-2 text-xs font-semibold text-flame-dark" role="alert">
                     ⚠️ {errors[q.id]}
                   </p>
                 )}
@@ -80,7 +80,7 @@ export default function QuizStepView({
                   value={preferences.additional_notes || ''}
                   onChange={(e) => onTextChange('additional_notes', e.target.value)}
                   rows={4}
-                  className="bg-slate-50 focus:bg-white"
+                  className="bg-cream/40 focus:bg-white"
                 />
               ) : q.options && q.options.length > 0 ? (
                 <div
@@ -122,7 +122,7 @@ export default function QuizStepView({
 
               {/* Optional custom text field inside multiple choice questions (e.g. activities to avoid) */}
               {q.allowCustomText && (
-                <div className="mt-4 pt-4 border-t border-slate-100">
+                <div className="mt-4 pt-4 border-t border-navy/10">
                   <Input
                     label="Other specific items to avoid (optional):"
                     placeholder={q.customTextPlaceholder}

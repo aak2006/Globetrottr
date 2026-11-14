@@ -18,19 +18,19 @@ export default function QuizProgressBar({
   return (
     <div className="w-full space-y-3">
       {/* Header Info */}
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-        <span className="uppercase tracking-wider text-brand-600 font-bold">
+      <div className="flex items-center justify-between text-xs font-semibold text-ink/70">
+        <span className="uppercase tracking-wider text-navy font-bold">
           Step {currentStep} of {totalSteps}
         </span>
-        <span className="text-slate-400 font-medium">
+        <span className="text-ink/50 font-medium">
           {percentage}% Complete
         </span>
       </div>
 
       {/* Progress Track */}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-cream border border-navy/10">
         <div
-          className="h-full rounded-full bg-brand-500 transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-sage transition-all duration-300 ease-out"
           style={{ width: `${Math.max(5, percentage)}%` }}
         />
       </div>
@@ -50,10 +50,10 @@ export default function QuizProgressBar({
               onClick={() => isClickable && onStepClick && onStepClick(s.stepNumber)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                 isCurrent
-                  ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-300 font-bold'
+                  ? 'bg-navy text-cream font-bold shadow-xs'
                   : isPassed
-                  ? 'text-emerald-700 hover:bg-emerald-50 cursor-pointer'
-                  : 'text-slate-400 cursor-not-allowed opacity-60'
+                  ? 'text-sage hover:bg-mint/40 cursor-pointer font-semibold'
+                  : 'text-ink/40 cursor-not-allowed opacity-60'
               }`}
             >
               <span>{isPassed ? '✓' : s.icon}</span>

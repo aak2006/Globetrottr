@@ -199,9 +199,9 @@ function ActivityFormContent({
                 name="activityType"
                 checked={!isFixed}
                 onChange={() => setIsFixed(false)}
-                className="h-4 w-4 text-brand-600 focus:ring-brand-500"
+                className="h-4 w-4 text-navy focus:ring-sky"
               />
-              <span className="font-medium text-slate-700">Flexible Activity</span>
+              <span className="font-medium text-navy">Flexible Activity</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer text-sm">
@@ -210,12 +210,12 @@ function ActivityFormContent({
                 name="activityType"
                 checked={isFixed}
                 onChange={() => setIsFixed(true)}
-                className="h-4 w-4 text-brand-600 focus:ring-brand-500"
+                className="h-4 w-4 text-navy focus:ring-sky"
               />
-              <span className="font-semibold text-brand-600">Fixed Milestone</span>
+              <span className="font-semibold text-navy">Fixed Milestone</span>
             </label>
           </div>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-ink/60">
             Fixed activities are mandatory for the whole group (e.g. booked safaris, group dinners).
           </span>
         </div>
@@ -223,13 +223,13 @@ function ActivityFormContent({
 
       {/* Existing Activity ID indicator (preserved) */}
       {isEditing && activity && (
-        <div className="rounded-md bg-slate-100 px-3 py-2 text-xs text-slate-600">
-          <span className="font-medium">Master Activity ID:</span> {activity.activity_id} (Preserved in contract)
+        <div className="rounded-md bg-cream border border-navy/10 px-3 py-2 text-xs text-ink/70">
+          <span className="font-medium text-navy">Master Activity ID:</span> {activity.activity_id} (Preserved in contract)
         </div>
       )}
 
       {/* Action Buttons */}
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+      <div className="flex items-center justify-end gap-3 pt-4 border-t border-navy/10">
         <Button variant="ghost" onClick={onClose} type="button">
           Cancel
         </Button>

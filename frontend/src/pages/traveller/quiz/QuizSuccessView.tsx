@@ -55,32 +55,32 @@ export default function QuizSuccessView({
   return (
     <div className="mx-auto max-w-2xl text-center space-y-8 py-6 animate-fadeIn">
       {/* Celebration Icon */}
-      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-100 text-4xl shadow-xs ring-8 ring-emerald-50">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-mint text-4xl shadow-xs ring-8 ring-mint/40">
         🎉
       </div>
 
       {/* Main Success Headlines */}
       <div className="space-y-2">
-        <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        <h2 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
           Your travel preferences are saved!
         </h2>
-        <p className="text-base text-slate-600 max-w-lg mx-auto">
+        <p className="text-base text-ink/70 max-w-lg mx-auto">
           Your answers will help us find an itinerary that matches your travel style.
         </p>
       </div>
 
       {/* AI Recommendation Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm text-left">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+      <div className="rounded-xl border border-navy/10 bg-white p-6 shadow-sm text-left">
+        <div className="flex items-center justify-between border-b border-navy/10 pb-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-2xl border border-slate-100">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-2xl border border-navy/10">
               {styleInfo.icon}
             </span>
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sage block">
                 Recommended Style
               </span>
-              <h3 className="text-lg font-bold text-slate-900">{styleInfo.title}</h3>
+              <h3 className="text-lg font-bold text-navy">{styleInfo.title}</h3>
             </div>
           </div>
 
@@ -89,19 +89,19 @@ export default function QuizSuccessView({
           </Badge>
         </div>
 
-        <p className="mt-4 text-sm text-slate-600 leading-relaxed">
+        <p className="mt-4 text-sm text-ink/70 leading-relaxed">
           {styleInfo.description}
         </p>
 
         {/* Submission Details Bar */}
-        <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 font-mono">
+        <div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-cream p-3 text-xs text-ink/60 border border-navy/10">
           <div>
-            <span className="text-[10px] uppercase text-slate-400 block font-sans">Trip ID</span>
-            <span className="font-semibold text-slate-800">{submission.trip_id}</span>
+            <span className="text-[10px] uppercase text-ink/40 block font-sans">Trip ID</span>
+            <span className="font-semibold text-navy font-mono">{submission.trip_id}</span>
           </div>
           <div>
-            <span className="text-[10px] uppercase text-slate-400 block font-sans">Traveller ID</span>
-            <span className="font-semibold text-slate-800">{submission.traveller_id}</span>
+            <span className="text-[10px] uppercase text-ink/40 block font-sans">Traveller ID</span>
+            <span className="font-semibold text-navy font-mono">{submission.traveller_id}</span>
           </div>
         </div>
       </div>
@@ -109,14 +109,14 @@ export default function QuizSuccessView({
       {/* Next Step Actions */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
         <Link to="/traveller/options" className="w-full sm:w-auto">
-          <Button variant="primary" size="lg" className="w-full font-bold shadow-sm">
+          <Button variant="primary" size="lg" className="w-full font-bold shadow-xs">
             Explore Itinerary Options →
           </Button>
         </Link>
         <Button variant="outline" size="lg" onClick={onReviewAnswers} className="w-full sm:w-auto">
           Review My Answers
         </Button>
-        <Button variant="ghost" size="lg" onClick={onRetakeQuiz} className="w-full sm:w-auto text-slate-500">
+        <Button variant="ghost" size="lg" onClick={onRetakeQuiz} className="w-full sm:w-auto text-ink/60 hover:text-navy">
           ↺ Retake Quiz
         </Button>
       </div>

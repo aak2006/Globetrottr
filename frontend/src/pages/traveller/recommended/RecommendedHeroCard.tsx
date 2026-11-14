@@ -14,31 +14,23 @@ const STYLE_PALETTES: Record<
   ItineraryStyle,
   {
     themeBg: string
-    badgeClass: string
-    ringColor: string
     accentText: string
     icon: string
   }
 > = {
   relaxed: {
-    themeBg: 'bg-gradient-to-br from-teal-600 via-teal-700 to-emerald-800',
-    badgeClass: 'bg-teal-100 text-teal-900 border-teal-200',
-    ringColor: 'ring-teal-300',
-    accentText: 'text-teal-200',
+    themeBg: 'bg-gradient-to-br from-navy via-navy to-navy-dark',
+    accentText: 'text-mint',
     icon: '☕',
   },
   balanced: {
-    themeBg: 'bg-gradient-to-br from-brand-600 via-brand-700 to-brand-800',
-    badgeClass: 'bg-brand-100 text-brand-900 border-brand-200',
-    ringColor: 'ring-brand-300',
-    accentText: 'text-brand-200',
+    themeBg: 'bg-gradient-to-br from-navy via-navy to-navy-dark',
+    accentText: 'text-sun',
     icon: '⚖️',
   },
   adventure: {
-    themeBg: 'bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800',
-    badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
-    ringColor: 'ring-amber-300',
-    accentText: 'text-amber-200',
+    themeBg: 'bg-gradient-to-br from-navy via-navy to-navy-dark',
+    accentText: 'text-sun',
     icon: '🧗',
   },
 }
@@ -55,7 +47,7 @@ export default function RecommendedHeroCard({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl ${palette.themeBg} p-7 sm:p-10 text-white shadow-lg`}
+      className={`relative overflow-hidden rounded-xl ${palette.themeBg} p-7 sm:p-10 text-cream shadow-md`}
     >
       {/* Decorative background glow */}
       <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
@@ -64,23 +56,23 @@ export default function RecommendedHeroCard({
         {/* Left Side: Badges & Headings */}
         <div className="space-y-3 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-brand-900 shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-xs font-bold uppercase tracking-wider text-navy shadow-xs">
               <span>★</span> Top Recommendation
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm border border-white/20">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-cream backdrop-blur-sm border border-white/20">
               <span>🎯</span> {overallScore}% Estimated Match
             </span>
 
             {isSelected && (
-              <Badge variant="success" className="bg-emerald-500 text-white border-transparent font-bold">
+              <Badge variant="success" className="font-bold">
                 ✓ Currently Selected
               </Badge>
             )}
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-3xl backdrop-blur-sm border border-white/20 shadow-xs">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-3xl backdrop-blur-sm border border-white/20 shadow-xs">
               {palette.icon}
             </span>
             <div>
@@ -93,7 +85,7 @@ export default function RecommendedHeroCard({
             </div>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-100 leading-relaxed pt-1">
+          <p className="text-sm sm:text-base text-cream/90 leading-relaxed pt-1">
             {option.summary}
           </p>
         </div>
@@ -104,11 +96,7 @@ export default function RecommendedHeroCard({
             size="lg"
             variant="secondary"
             onClick={onChoose}
-            className={`font-bold text-sm shadow-md py-3.5 ${
-              isSelected
-                ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                : 'bg-white text-brand-900 hover:bg-brand-50'
-            }`}
+            className="font-bold text-sm shadow-xs py-3.5"
           >
             {isSelected ? '✓ Confirmed as Your Plan' : 'Choose This Itinerary →'}
           </Button>
@@ -117,7 +105,7 @@ export default function RecommendedHeroCard({
             size="md"
             variant="outline"
             onClick={onScrollToSchedule}
-            className="border-white/30 text-white hover:bg-white/10 text-xs font-semibold py-2.5"
+            className="border-white/30 text-cream hover:bg-white/10 text-xs font-semibold py-2.5"
           >
             View Day-by-Day Schedule ↓
           </Button>
@@ -126,8 +114,8 @@ export default function RecommendedHeroCard({
 
       {/* Metric Cards Grid */}
       <div className="relative z-10 mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-white/15 pt-6 text-xs">
-        <div className="rounded-2xl bg-black/15 p-3.5 backdrop-blur-xs border border-white/10">
-          <span className="text-[10px] uppercase font-bold text-slate-300 block">
+        <div className="rounded-lg bg-black/20 p-3.5 backdrop-blur-xs border border-white/10">
+          <span className="text-[10px] uppercase font-bold text-cream/60 block">
             Pacing & Tempo
           </span>
           <span className="font-bold text-white text-sm mt-0.5 block">
@@ -135,8 +123,8 @@ export default function RecommendedHeroCard({
           </span>
         </div>
 
-        <div className="rounded-2xl bg-black/15 p-3.5 backdrop-blur-xs border border-white/10">
-          <span className="text-[10px] uppercase font-bold text-slate-300 block">
+        <div className="rounded-lg bg-black/20 p-3.5 backdrop-blur-xs border border-white/10">
+          <span className="text-[10px] uppercase font-bold text-cream/60 block">
             Walking Intensity
           </span>
           <span className="font-bold text-white text-sm mt-0.5 block">
@@ -144,8 +132,8 @@ export default function RecommendedHeroCard({
           </span>
         </div>
 
-        <div className="rounded-2xl bg-black/15 p-3.5 backdrop-blur-xs border border-white/10">
-          <span className="text-[10px] uppercase font-bold text-slate-300 block">
+        <div className="rounded-lg bg-black/20 p-3.5 backdrop-blur-xs border border-white/10">
+          <span className="text-[10px] uppercase font-bold text-cream/60 block">
             Total Activities
           </span>
           <span className="font-bold text-white text-sm mt-0.5 block">
@@ -153,8 +141,8 @@ export default function RecommendedHeroCard({
           </span>
         </div>
 
-        <div className="rounded-2xl bg-black/15 p-3.5 backdrop-blur-xs border border-white/10">
-          <span className="text-[10px] uppercase font-bold text-slate-300 block">
+        <div className="rounded-lg bg-black/20 p-3.5 backdrop-blur-xs border border-white/10">
+          <span className="text-[10px] uppercase font-bold text-cream/60 block">
             Free-Time Allocation
           </span>
           <span className="font-bold text-white text-sm mt-0.5 block">
@@ -164,15 +152,15 @@ export default function RecommendedHeroCard({
       </div>
 
       {/* Key Highlights Bar */}
-      <div className="relative z-10 mt-5 rounded-2xl bg-black/20 p-4 border border-white/10">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-accent block mb-2">
+      <div className="relative z-10 mt-5 rounded-lg bg-black/20 p-4 border border-white/10">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-sun block mb-2">
           Key Itinerary Highlights
         </span>
-        <div className="flex flex-wrap gap-2 text-xs text-white">
+        <div className="flex flex-wrap gap-2 text-xs text-cream">
           {option.highlights.map((h, i) => (
             <span
               key={i}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs border border-white/10"
+              className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 text-xs border border-white/10"
             >
               <span>•</span>
               <span>{h}</span>

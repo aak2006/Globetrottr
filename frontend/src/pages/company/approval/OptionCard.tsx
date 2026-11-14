@@ -12,34 +12,26 @@ const STYLE_CONFIG: Record<
   {
     title: string
     tagline: string
-    badgeClass: string
     borderActive: string
-    headerBg: string
     icon: string
   }
 > = {
   relaxed: {
     title: 'Relaxed',
     tagline: 'Slower-paced, more breaks & free time',
-    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
-    borderActive: 'border-teal-500 ring-2 ring-teal-200',
-    headerBg: 'bg-gradient-to-r from-teal-50/80 to-emerald-50/50',
+    borderActive: 'border-sage ring-2 ring-sage/30',
     icon: '☕',
   },
   balanced: {
     title: 'Balanced',
     tagline: 'Sightseeing, adventure & relaxation',
-    badgeClass: 'bg-brand-50 text-brand-800 border-brand-200',
-    borderActive: 'border-brand-500 ring-2 ring-brand-200',
-    headerBg: 'bg-gradient-to-r from-brand-50/80 to-sky-50/50',
+    borderActive: 'border-navy ring-2 ring-navy/20',
     icon: '⚖️',
   },
   adventure: {
     title: 'Adventure',
     tagline: 'Activity-intensive & exploration-focused',
-    badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
-    borderActive: 'border-amber-500 ring-2 ring-amber-200',
-    headerBg: 'bg-gradient-to-r from-amber-50/80 to-orange-50/50',
+    borderActive: 'border-sun-dark ring-2 ring-sun/40',
     icon: '🧗',
   },
 }
@@ -60,38 +52,36 @@ export default function OptionCard({ option, isSelected, onSelect }: OptionCardP
   const config = STYLE_CONFIG[option.style] || {
     title: option.style,
     tagline: 'Generated itinerary',
-    badgeClass: 'bg-slate-100 text-slate-800',
-    borderActive: 'border-brand-500 ring-2 ring-brand-200',
-    headerBg: 'bg-slate-50',
+    borderActive: 'border-navy ring-2 ring-navy/20',
     icon: '🗺️',
   }
 
   return (
     <div
       onClick={onSelect}
-      className={`group relative flex flex-col justify-between cursor-pointer rounded-2xl border bg-white p-5 transition-all duration-200 shadow-sm hover:shadow-md ${
+      className={`group relative flex flex-col justify-between cursor-pointer rounded-xl border bg-white p-5 transition-all duration-200 shadow-xs hover:shadow-sm ${
         isSelected
-          ? `${config.borderActive} shadow-md bg-white`
-          : 'border-slate-200 hover:border-slate-300'
+          ? `${config.borderActive} shadow-sm bg-white`
+          : 'border-navy/10 hover:border-navy/30'
       }`}
     >
       <div>
         {/* Card Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl shadow-xs border border-slate-100">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-cream text-xl border border-navy/10">
               {config.icon}
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-slate-900">{config.title}</h3>
+                <h3 className="text-base font-bold text-navy">{config.title}</h3>
                 {isSelected && (
-                  <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  <Badge variant="navy" className="px-1.5 py-0.2 text-[10px]">
                     Selected
-                  </span>
+                  </Badge>
                 )}
               </div>
-              <p className="text-xs text-slate-500">{config.tagline}</p>
+              <p className="text-xs text-ink/60">{config.tagline}</p>
             </div>
           </div>
 
@@ -100,29 +90,29 @@ export default function OptionCard({ option, isSelected, onSelect }: OptionCardP
 
         {/* Option ID & Summary */}
         <div className="mt-3">
-          <span className="font-mono text-[11px] text-slate-400 block mb-1">
+          <span className="font-mono text-[11px] text-ink/50 block mb-1">
             {option.option_id}
           </span>
-          <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-ink/70 line-clamp-2 leading-relaxed">
             {option.summary}
           </p>
         </div>
 
         {/* Quick Stats */}
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-cream p-2.5 text-center text-xs border border-navy/10">
           <div>
-            <span className="block text-slate-400 text-[10px] uppercase font-semibold">Duration</span>
-            <span className="font-bold text-slate-800">{option.total_days} Days</span>
+            <span className="block text-ink/50 text-[10px] uppercase font-semibold">Duration</span>
+            <span className="font-bold text-navy">{option.total_days} Days</span>
           </div>
           <div>
-            <span className="block text-slate-400 text-[10px] uppercase font-semibold">Activities</span>
-            <span className="font-bold text-slate-800">{option.total_activities} Total</span>
+            <span className="block text-ink/50 text-[10px] uppercase font-semibold">Activities</span>
+            <span className="font-bold text-navy">{option.total_activities} Total</span>
           </div>
         </div>
       </div>
 
       {/* Button footer */}
-      <div className="mt-5 pt-3 border-t border-slate-100">
+      <div className="mt-5 pt-3 border-t border-navy/10">
         <Button
           size="sm"
           variant={isSelected ? 'primary' : 'outline'}
