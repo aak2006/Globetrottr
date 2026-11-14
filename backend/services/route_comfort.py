@@ -1,0 +1,649 @@
+import copy
+import math
+import os
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
+from dotenv import load_dotenv
+
+from services.places import get_places_config, search_places
+from services.routing import (
+    get_route_between_points,
+    is_valid_coordinate,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / "backend" / ".env")
+
+# ---- Uncalibrated heuristic constants (from team_inputs/live_route_comfort.py) ----
+CURV_HIGH_DEG_PER_KM = 250.0
+CLIMB_HIGH_M_PER_KM = 40.0
+DURATION_HIGH_H = 4.0
+SENSITIVITY_MULT = {"low": 0.8, "medium": 1.0, "high": 1.25}
+MIN_SURFACE_COVERAGE = 0.5
+ROUGH_SURFACES = {
+    "unpaved", "gravel", "dirt", "ground", "earth", "sand", "mud", "grass",
+    "compacted", "fine_gravel", "pebblestone", "cobblestone", "sett", "unhewn_cobblestone",
+}
+ROUGH_SMOOTHNESS = {"bad", "very_bad", "horrible", "very_horrible", "impassable"}
+
+GOOGLE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
+GOOGLE_ELEVATION_URL = "https://maps.googleapis.com/maps/api/elevation/json"
+OPENTOPO_SRTM_URL = "https://api.opentopodata.org/v1/srtm90m"
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+
+# In-memory TTL cache: key -> (expires_at, response_dict)
+_ROUTE_COMFORT_CACHE: Dict[Tuple[Any, ...], Tuple[float, Dict[str, Any]]] = {}
+
+
+class RouteComfortError(Exception):
+    """Raised when route-comfort analysis cannot proceed due to configuration or provider error."""
+
+    def __init__(self, message: str, status_code: int = 502):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+def _get_comfort_config() -> Dict[str, Any]:
+    places_cfg = get_places_config()
+    google_key = (
+        os.getenv("GOOGLE_MAPS_API_KEY")
+        or os.getenv("GOOGLE_PLACES_API_KEY")
+        or ""
+    ).strip()
+    if google_key.startswith("your_"):
+        google_key = ""
+
+    try:
+        timeout = float(os.getenv("ROUTE_COMFORT_TIMEOUT_SECONDS", "30.0"))
+    except ValueError:
+        timeout = 30.0
+
+    try:
+        cache_ttl = int(os.getenv("ROUTE_COMFORT_CACHE_TTL_SECONDS", "3600"))
+    except ValueError:
+        cache_ttl = 3600
+
+    return {
+        "google_api_key": google_key,
+        "user_agent": places_cfg["user_agent"],
+        "timeout": timeout,
+        "cache_ttl": cache_ttl,
+    }
+
+
+# ---------------- Geometry & Math ----------------
+
+def haversine_km(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    (la1, lo1), (la2, lo2) = a, b
+    p1, p2 = math.radians(la1), math.radians(la2)
+    h = (
+        math.sin((p2 - p1) / 2) ** 2
+        + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lo2 - lo1) / 2) ** 2
+    )
+    return 6371.0088 * 2 * math.asin(math.sqrt(h))
+
+
+def bearing_deg(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    (la1, lo1), (la2, lo2) = a, b
+    p1, p2, dl = math.radians(la1), math.radians(la2), math.radians(lo2 - lo1)
+    return (
+        math.degrees(
+            math.atan2(
+                math.sin(dl) * math.cos(p2),
+                math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl),
+            )
+        )
+        % 360
+    )
+
+
+def decode_polyline(encoded: str, precision: int = 5) -> List[Tuple[float, float]]:
+    """Decode Google encoded polyline into [(lat, lon), ...]."""
+    pts: List[Tuple[float, float]] = []
+    i = lat = lon = 0
+    factor = 10 ** precision
+    while i < len(encoded):
+        for which in (0, 1):
+            shift = result = 0
+            while True:
+                b = ord(encoded[i]) - 63
+                i += 1
+                result |= (b & 0x1F) << shift
+                shift += 5
+                if b < 0x20:
+                    break
+            d = ~(result >> 1) if (result & 1) else (result >> 1)
+            if which == 0:
+                lat += d
+            else:
+                lon += d
+        pts.append((lat / factor, lon / factor))
+    return pts
+
+
+def path_length_km(pts: List[Tuple[float, float]]) -> float:
+    return sum(haversine_km(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+
+def curvature_deg_per_km(pts: List[Tuple[float, float]], min_step_km: float = 0.03) -> float:
+    """Total absolute heading change per km, ignoring sub-30m GPS jitter."""
+    if len(pts) < 3:
+        return 0.0
+    kept = [pts[0]]
+    for p in pts[1:]:
+        if haversine_km(kept[-1], p) >= min_step_km:
+            kept.append(p)
+    if len(kept) < 3:
+        return 0.0
+    total = 0.0
+    for i in range(1, len(kept) - 1):
+        d = (bearing_deg(kept[i], kept[i + 1]) - bearing_deg(kept[i - 1], kept[i]) + 180) % 360 - 180
+        total += abs(d)
+    return total / max(path_length_km(kept), 1e-6)
+
+
+def sample_along(pts: List[Tuple[float, float]], n: int) -> List[Tuple[float, float]]:
+    """Return n points evenly spaced by cumulative distance (including both ends)."""
+    if len(pts) < 2 or n < 2:
+        return list(pts)
+    cum = [0.0]
+    for i in range(1, len(pts)):
+        cum.append(cum[-1] + haversine_km(pts[i - 1], pts[i]))
+    total = cum[-1]
+    out: List[Tuple[float, float]] = []
+    j = 0
+    for k in range(n):
+        target = total * k / (n - 1)
+        while j < len(cum) - 2 and cum[j + 1] < target:
+            j += 1
+        seg = cum[j + 1] - cum[j]
+        t = 0.0 if seg == 0 else (target - cum[j]) / seg
+        out.append((
+            pts[j][0] + t * (pts[j + 1][0] - pts[j][0]),
+            pts[j][1] + t * (pts[j + 1][1] - pts[j][1]),
+        ))
+    return out
+
+
+def elevation_stats(
+    elevs: List[float],
+    length_km: float,
+    hysteresis_m: float = 3.0,
+) -> Optional[Dict[str, Any]]:
+    """Calculate elevation gain/loss with hysteresis to suppress SRTM noise."""
+    if len(elevs) < 2 or length_km <= 0:
+        return None
+    gain = 0.0
+    loss = 0.0
+    ref = elevs[0]
+    for e in elevs[1:]:
+        if e - ref >= hysteresis_m:
+            gain += e - ref
+            ref = e
+        elif ref - e >= hysteresis_m:
+            loss += ref - e
+            ref = e
+    step_m = length_km * 1000.0 / (len(elevs) - 1)
+    max_grad = max(
+        abs(elevs[i + 1] - elevs[i]) / max(step_m, 1e-6) * 100.0
+        for i in range(len(elevs) - 1)
+    )
+    return {
+        "gain_m": round(gain),
+        "loss_m": round(loss),
+        "min_m": round(min(elevs)),
+        "max_m": round(max(elevs)),
+        "max_gradient_pct": round(max_grad, 1),
+        "sample_spacing_m": round(step_m),
+    }
+
+
+# ---------------- Scoring ----------------
+
+def surface_summary(tagged: List[Dict[str, Optional[str]]]) -> Dict[str, Any]:
+    n = len(tagged)
+    known = [t for t in tagged if t.get("surface") or t.get("smoothness")]
+    cov = len(known) / n if n else 0.0
+    rough = [
+        t for t in known
+        if (t.get("surface") in ROUGH_SURFACES) or (t.get("smoothness") in ROUGH_SMOOTHNESS)
+    ]
+    rough_share = len(rough) / len(known) if known else None
+
+    if cov < MIN_SURFACE_COVERAGE or rough_share is None:
+        est = None
+        status = "insufficient_verified_surface_data"
+    else:
+        est = "low" if rough_share < 0.1 else "moderate" if rough_share < 0.3 else "high"
+        status = "estimated_from_osm_tags"
+
+    return {
+        "osm_tag_coverage_pct": round(cov * 100),
+        "rough_share_of_tagged_pct": None if rough_share is None else round(rough_share * 100),
+        "bumpiness_estimate": est,
+        "status": status,
+    }
+
+
+def motion_sickness_heuristic(
+    curv: float,
+    climb_m_per_km: float,
+    duration_min: float,
+    sensitivity: str,
+) -> Dict[str, Any]:
+    """
+    Transparent, UNCALIBRATED motion-comfort heuristic.
+    Do not present as a medically validated prediction.
+    """
+    c = min(curv / CURV_HIGH_DEG_PER_KM, 1.0)
+    e = min(climb_m_per_km / CLIMB_HIGH_M_PER_KM, 1.0)
+    t = min(duration_min / 60.0 / DURATION_HIGH_H, 1.0)
+    base = 0.5 * c + 0.3 * e + 0.2 * t
+    score = min(base * SENSITIVITY_MULT[sensitivity], 1.0)
+    level = "low" if score < 0.33 else "moderate" if score < 0.66 else "high"
+    return {
+        "score_0_1": round(score, 2),
+        "level": level,
+        "method": "heuristic_UNCALIBRATED",
+        "is_medically_validated": False,
+        "components": {
+            "curvature": round(c, 2),
+            "climb": round(e, 2),
+            "duration": round(t, 2),
+        },
+    }
+
+
+# ---------------- Live Providers ----------------
+
+def _resolve_endpoint_location(point_input: Any) -> Dict[str, Any]:
+    """
+    Resolve an origin/destination input which can be:
+    - dict with latitude/longitude (or query)
+    - 'lat,lon' string
+    - free-text place query string (resolved via Places/Nominatim)
+    """
+    if isinstance(point_input, dict):
+        lat = point_input.get("latitude")
+        lon = point_input.get("longitude")
+        query = (point_input.get("query") or point_input.get("name") or "").strip()
+        if is_valid_coordinate(lat, lon):
+            return {
+                "query": query or f"{lat},{lon}",
+                "name": query or f"{lat},{lon}",
+                "latitude": float(lat),
+                "longitude": float(lon),
+            }
+        if query:
+            point_input = query
+        else:
+            raise RouteComfortError(
+                "Location must include valid latitude/longitude or a place query.",
+                status_code=400,
+            )
+
+    if isinstance(point_input, str):
+        text_val = point_input.strip()
+        if not text_val:
+            raise RouteComfortError("Location query cannot be empty.", status_code=400)
+        parts = text_val.split(",")
+        if len(parts) == 2:
+            try:
+                lat_f = float(parts[0].strip())
+                lon_f = float(parts[1].strip())
+                if is_valid_coordinate(lat_f, lon_f):
+                    return {
+                        "query": text_val,
+                        "name": text_val,
+                        "latitude": lat_f,
+                        "longitude": lon_f,
+                    }
+            except ValueError:
+                pass
+
+        res = search_places(query=text_val, limit=1)
+        activities = res.get("activities") or []
+        if not activities:
+            raise RouteComfortError(
+                f"Could not resolve location: {text_val}",
+                status_code=404,
+            )
+        loc = activities[0]["location"]
+        return {
+            "query": text_val,
+            "name": activities[0]["name"],
+            "latitude": loc["latitude"],
+            "longitude": loc["longitude"],
+        }
+
+    raise RouteComfortError("Invalid location format.", status_code=400)
+
+
+def _fetch_google_route(
+    origin: Dict[str, Any],
+    destination: Dict[str, Any],
+    api_key: str,
+    timeout: float,
+) -> Dict[str, Any]:
+    if not api_key:
+        raise RouteComfortError(
+            "Google Routes provider requested, but GOOGLE_MAPS_API_KEY is not configured.",
+            status_code=503,
+        )
+    try:
+        r = httpx.post(
+            GOOGLE_ROUTES_URL,
+            timeout=timeout,
+            headers={
+                "X-Goog-Api-Key": api_key,
+                "Content-Type": "application/json",
+                "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline",
+            },
+            json={
+                "origin": {
+                    "location": {
+                        "latLng": {
+                            "latitude": origin["latitude"],
+                            "longitude": origin["longitude"],
+                        }
+                    }
+                },
+                "destination": {
+                    "location": {
+                        "latLng": {
+                            "latitude": destination["latitude"],
+                            "longitude": destination["longitude"],
+                        }
+                    }
+                },
+                "travelMode": "DRIVE",
+                "routingPreference": "TRAFFIC_AWARE",
+            },
+        )
+        r.raise_for_status()
+        routes = r.json().get("routes") or []
+    except Exception as error:
+        raise RouteComfortError(
+            f"Google Routes request failed: {str(error)}",
+            status_code=502,
+        ) from error
+
+    if not routes:
+        raise RouteComfortError("Google Routes returned no route.", status_code=404)
+
+    rt = routes[0]
+    encoded = (rt.get("polyline") or {}).get("encodedPolyline")
+    if not encoded:
+        raise RouteComfortError("Google Routes response missing encodedPolyline.", status_code=502)
+
+    return {
+        "provider": "google_routes",
+        "distance_km": float(rt["distanceMeters"]) / 1000.0,
+        "duration_min": float(str(rt["duration"]).rstrip("s")) / 60.0,
+        "points": decode_polyline(encoded),
+    }
+
+
+def _fetch_osrm_route_reusing_service(
+    origin: Dict[str, Any],
+    destination: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Reuse existing backend/services/routing.py OSRM integration."""
+    osrm_res = get_route_between_points(origin=origin, destination=destination)
+    if not osrm_res.get("available"):
+        raise RouteComfortError(
+            osrm_res.get("message") or "OSRM routing service is unavailable.",
+            status_code=503 if osrm_res.get("reason") == "service_unavailable" else 404,
+        )
+    points = [(pt["lat"], pt["lon"]) for pt in osrm_res.get("geometry") or []]
+    if len(points) < 2:
+        raise RouteComfortError("OSRM route geometry contained fewer than 2 points.", status_code=502)
+
+    return {
+        "provider": "osrm",
+        "distance_km": float(osrm_res["distance_km"]),
+        "duration_min": float(osrm_res["duration_minutes"]),
+        "points": points,
+    }
+
+
+def fetch_elevation(
+    pts: List[Tuple[float, float]],
+    elevation_provider: str,
+    config: Dict[str, Any],
+) -> Tuple[Optional[List[float]], Optional[str]]:
+    """
+    Fetch elevation samples via Google Elevation or OpenTopoData SRTM.
+    Returns (elevations, warning_message). Never fabricates elevations on failure.
+    """
+    if elevation_provider == "google":
+        if not config["google_api_key"]:
+            return None, "GOOGLE_MAPS_API_KEY is not configured for Google Elevation."
+        out: List[float] = []
+        try:
+            for i in range(0, len(pts), 100):
+                loc = "|".join(f"{a},{b}" for a, b in pts[i:i + 100])
+                r = httpx.get(
+                    GOOGLE_ELEVATION_URL,
+                    params={"locations": loc, "key": config["google_api_key"]},
+                    timeout=config["timeout"],
+                )
+                r.raise_for_status()
+                j = r.json()
+                if j.get("status") != "OK":
+                    return None, f"Google Elevation error: {j.get('status')}"
+                out.extend(float(x["elevation"]) for x in j.get("results", []))
+            return out, None
+        except Exception as error:
+            return None, f"Google Elevation unavailable: {str(error)}"
+
+    # opentopo
+    out = []
+    try:
+        for i in range(0, len(pts), 100):
+            loc = "|".join(f"{a},{b}" for a, b in pts[i:i + 100])
+            r = httpx.get(
+                OPENTOPO_SRTM_URL,
+                headers={"User-Agent": config["user_agent"]},
+                params={"locations": loc},
+                timeout=config["timeout"],
+            )
+            r.raise_for_status()
+            j = r.json()
+            if j.get("status") != "OK":
+                return None, f"OpenTopoData error: {j.get('status')}"
+            batch = [x.get("elevation") for x in j.get("results", [])]
+            if any(e is None for e in batch):
+                return None, "OpenTopoData returned null elevation values."
+            out.extend(float(e) for e in batch)
+            if i + 100 < len(pts):
+                time.sleep(1.1)
+        return out, None
+    except Exception as error:
+        return None, f"OpenTopoData unavailable: {str(error)}"
+
+
+def fetch_osm_surface_tags(
+    sample_pts: List[Tuple[float, float]],
+    config: Dict[str, Any],
+    radius_m: int = 30,
+    max_match_m: int = 40,
+) -> Tuple[List[Dict[str, Optional[str]]], Optional[str]]:
+    """
+    Query OSM Overpass API for highway surface and smoothness tags along sample points.
+    Returns (tagged_list, warning_message).
+    """
+    flat = ",".join(f"{a:.5f},{b:.5f}" for a, b in sample_pts)
+    query = f'[out:json][timeout:60];way(around:{radius_m},{flat})["highway"];out tags geom;'
+    try:
+        r = httpx.post(
+            OVERPASS_URL,
+            data={"data": query},
+            headers={"User-Agent": config["user_agent"]},
+            timeout=max(config["timeout"], 30.0),
+        )
+        r.raise_for_status()
+        ways = r.json().get("elements", [])
+    except Exception as error:
+        return (
+            [{"surface": None, "smoothness": None} for _ in sample_pts],
+            f"Overpass surface tag lookup unavailable: {str(error)}",
+        )
+
+    res: List[Dict[str, Optional[str]]] = []
+    for p in sample_pts:
+        best = None
+        bd = 1e9
+        for w in ways:
+            for g in w.get("geometry", []):
+                dd = haversine_km(p, (g["lat"], g["lon"])) * 1000.0
+                if dd < bd:
+                    bd = dd
+                    best = w
+        tags = best.get("tags", {}) if best and bd <= max_match_m else {}
+        res.append({
+            "surface": tags.get("surface"),
+            "smoothness": tags.get("smoothness"),
+        })
+    return res, None
+
+
+# ---------------- Public Entry Point ----------------
+
+def analyze_route_comfort(
+    origin: Any,
+    destination: Any,
+    sensitivity: str = "medium",
+    provider: str = "osrm",
+    elevation_provider: Optional[str] = None,
+    n_elev: int = 100,
+    n_surface: int = 60,
+    use_cache: bool = True,
+) -> Dict[str, Any]:
+    """
+    Perform live route-comfort analysis reusing the existing OSRM routing service
+    (or Google Routes when configured), elevation data, OSM surface tags, curvature,
+    and the uncalibrated motion-sickness heuristic.
+    """
+    clean_sens = (sensitivity or "medium").strip().lower()
+    if clean_sens not in SENSITIVITY_MULT:
+        raise RouteComfortError("sensitivity must be low, medium, or high.", status_code=400)
+
+    clean_provider = (provider or "osrm").strip().lower()
+    if clean_provider not in {"osrm", "google"}:
+        raise RouteComfortError("provider must be 'osrm' or 'google'.", status_code=400)
+
+    config = _get_comfort_config()
+    if clean_provider == "google" and not config["google_api_key"]:
+        raise RouteComfortError(
+            "Google Routes provider requested, but GOOGLE_MAPS_API_KEY is not configured.",
+            status_code=503,
+        )
+
+    o = _resolve_endpoint_location(origin)
+    d = _resolve_endpoint_location(destination)
+
+    resolved_elev_provider = (
+        elevation_provider.strip().lower()
+        if elevation_provider
+        else ("google" if clean_provider == "google" and config["google_api_key"] else "opentopo")
+    )
+    if resolved_elev_provider not in {"opentopo", "google"}:
+        raise RouteComfortError("elevation_provider must be 'opentopo' or 'google'.", status_code=400)
+
+    cache_key = (
+        round(o["latitude"], 5),
+        round(o["longitude"], 5),
+        round(d["latitude"], 5),
+        round(d["longitude"], 5),
+        clean_sens,
+        clean_provider,
+        resolved_elev_provider,
+    )
+
+    now = time.time()
+    if use_cache and cache_key in _ROUTE_COMFORT_CACHE:
+        expires_at, cached_payload = _ROUTE_COMFORT_CACHE[cache_key]
+        if now < expires_at:
+            out = copy.deepcopy(cached_payload)
+            out["cached"] = True
+            return out
+
+    if clean_provider == "google":
+        rt = _fetch_google_route(o, d, config["google_api_key"], config["timeout"])
+    else:
+        rt = _fetch_osrm_route_reusing_service(o, d)
+
+    pts = rt["points"]
+    length_km = path_length_km(pts)
+    warnings: List[str] = []
+
+    elev_pts = sample_along(pts, n_elev)
+    elevs, elev_warn = fetch_elevation(elev_pts, resolved_elev_provider, config)
+    if elev_warn:
+        warnings.append(elev_warn)
+    elev_summary = elevation_stats(elevs, length_km) if elevs else None
+
+    curv = curvature_deg_per_km(pts)
+    climb_per_km = (
+        (elev_summary["gain_m"] + elev_summary["loss_m"]) / max(length_km, 1e-6)
+        if elev_summary
+        else 0.0
+    )
+
+    tagged, surf_warn = fetch_osm_surface_tags(sample_along(pts, n_surface), config)
+    if surf_warn:
+        warnings.append(surf_warn)
+    surf = surface_summary(tagged)
+
+    motion_comfort = motion_sickness_heuristic(
+        curv=curv,
+        climb_m_per_km=climb_per_km,
+        duration_min=rt["duration_min"],
+        sensitivity=clean_sens,
+    )
+
+    result = {
+        "retrieved_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cached": False,
+        "origin": o,
+        "destination": d,
+        "route": {
+            "provider": rt["provider"],
+            "distance_km": round(rt["distance_km"], 2),
+            "duration_min": round(rt["duration_min"], 1),
+        },
+        "geometry": {
+            "curvature_deg_per_km": round(curv, 1),
+            "elevation": elev_summary,
+            "elevation_provider": resolved_elev_provider if elev_summary else None,
+        },
+        "road_surface": surf,
+        "motion_sickness": motion_comfort,
+        "warnings": warnings,
+        "notes": [
+            "Bumpiness is never inferred from curvature or elevation.",
+            "OSM surface tags are crowd-sourced; low coverage (< 50%) => bumpiness_estimate is null (unknown).",
+            "Motion-sickness score is an UNCALIBRATED heuristic, not a medically validated prediction.",
+        ],
+        "attribution": (
+            "Route/map data: "
+            + ("Google" if clean_provider == "google" else "OSRM, © OpenStreetMap contributors (ODbL)")
+            + "; surface tags © OpenStreetMap contributors (ODbL); elevation: "
+            + resolved_elev_provider
+        ),
+    }
+
+    if use_cache:
+        _ROUTE_COMFORT_CACHE[cache_key] = (now + config["cache_ttl"], copy.deepcopy(result))
+
+    return result
+
+
+def clear_route_comfort_cache() -> None:
+    _ROUTE_COMFORT_CACHE.clear()

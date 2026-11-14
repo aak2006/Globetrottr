@@ -1,0 +1,90 @@
+{
+  "generated_data": {
+    "trip_id": "MUNNAR-DEMO-001",
+    "options": [
+      {
+        "option_id": "MUNNAR-RELAXED-001",
+        "trip_id": "MUNNAR-DEMO-001",
+        "style": "relaxed",
+        "status": "approved",
+        "summary": "A relaxed Munnar experience.",
+        "days": [
+          {
+            "day_number": 1,
+            "activities": [
+              {
+                "activity_id": "M001",
+                "name": "Tea Museum",
+                "category": "sightseeing"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "option_id": "MUNNAR-BALANCED-001",
+        "trip_id": "MUNNAR-DEMO-001",
+        "style": "balanced",
+        "status": "approved",
+        "summary": "A balanced Munnar experience.",
+        "days": [
+          {
+            "day_number": 1,
+            "activities": [
+              {
+                "activity_id": "M001",
+                "name": "Tea Museum",
+                "category": "sightseeing"
+              },
+              {
+                "activity_id": "M002",
+                "name": "Tea Garden Visit",
+                "category": "nature"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "option_id": "MUNNAR-ADVENTURE-001",
+        "trip_id": "MUNNAR-DEMO-001",
+        "style": "adventure",
+        "status": "approved",
+        "summary": "An adventurous Munnar experience.",
+        "days": [
+          {
+            "day_number": 1,
+            "activities": [
+              {
+                "activity_id": "M002",
+                "name": "Tea Garden Visit",
+                "category": "nature"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "preferences": {
+    "interests": ["nature", "photography"],
+    "activity_level": "low",
+    "preferred_pace": "relaxed"
+  },
+  "master_data": {
+    "activities": [
+      {
+        "activity_id": "M001",
+        "category": "sightseeing",
+        "interest_tags": ["nature", "history"],
+        "intensity": "low"
+      },
+      {
+        "activity_id": "M002",
+        "category": "nature",
+        "interest_tags": ["nature", "photography"],
+        "intensity": "medium"
+      }
+    ]
+  }
+}

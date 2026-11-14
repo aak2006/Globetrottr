@@ -1,0 +1,11 @@
+{
+    "recommended_itinerary_id": "MUNNAR-RELAXED-001",
+    "recommended_style": "relaxed",
+    "match_score": 100.0,
+    "explanation": "The relaxed itinerary best matches the traveller's interests, activity level and preferred pace.",
+    "all_scores": {
+        "relaxed": 100.0,
+        "balanced": 77.5,
+        "adventure": 70.0
+    }
+}

@@ -1,6 +1,12 @@
 
+import sys
+from pathlib import Path
 from typing import List, Dict
 from math import isclose, isfinite
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 from models.recommendation import (
     GeneratedData,

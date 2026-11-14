@@ -1,10 +1,10 @@
 from pydantic import BaseModel, Field
-from typing import List, Literal
+from typing import List, Optional, Literal
 
 
 class NotificationCreate(BaseModel):
-    title: str
-    message: str
+    title: str = Field(min_length=1)
+    message: str = Field(min_length=1)
 
     category: Literal[
         "trip_announcement",
@@ -20,8 +20,8 @@ class NotificationCreate(BaseModel):
         "urgent"
     ] = "normal"
 
-    # Explicit recipients for now
-    target_traveller_ids: List[str] = Field(min_length=1)
+    # Explicit recipients; if omitted, defaults to all travellers associated with the trip
+    target_traveller_ids: Optional[List[str]] = None
 
     related_entity_id: str | None = None
     related_entity_type: str | None = None
