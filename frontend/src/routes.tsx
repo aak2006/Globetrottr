@@ -3,12 +3,14 @@ import Landing from './pages/Landing'
 import Auth from './pages/Auth'
 import About from './pages/About'
 import Contact from './pages/Contact'
+import Profile from './pages/Profile'
 import CompanyDashboard from './pages/company/CompanyDashboard'
 import CreateTrip from './pages/company/CreateTrip'
 import ItineraryReview from './pages/company/ItineraryReview'
 import ItineraryApproval from './pages/company/ItineraryApproval'
 import DivergenceDashboard from './pages/company/DivergenceDashboard'
 import GroupManagement from './pages/company/GroupManagement'
+import TravellerDashboard from './pages/traveller/TravellerDashboard'
 import PreferenceQuiz from './pages/traveller/PreferenceQuiz'
 import ItineraryOptions from './pages/traveller/ItineraryOptions'
 import RecommendedItinerary from './pages/traveller/RecommendedItinerary'
@@ -30,6 +32,7 @@ export const routes: AppRoute[] = [
   { path: '/about', label: 'About Us', element: About },
   { path: '/contact', label: 'Contact Us', element: Contact },
   { path: '/auth', label: 'Login / Registration', element: Auth },
+  { path: '/profile', label: 'User Profile', element: Profile },
   { path: '/company/dashboard', label: 'Company Dashboard', element: CompanyDashboard },
   { path: '/company/trips/new', label: 'Create Trip / Upload Itinerary', element: CreateTrip },
   { path: '/company/trips/:tripId/review', label: 'AI Itinerary Review', element: ItineraryReview },
@@ -38,6 +41,7 @@ export const routes: AppRoute[] = [
   { path: '/company/trips/:tripId/divergence', label: 'Controlled Divergence Dashboard', element: DivergenceDashboard },
   { path: '/company/divergence', label: 'Controlled Divergence Dashboard (Direct)', element: DivergenceDashboard },
   { path: '/company/trips/:tripId/group', label: 'Group Management', element: GroupManagement },
+  { path: '/traveller/dashboard', label: 'Traveller Dashboard', element: TravellerDashboard },
   { path: '/traveller/quiz', label: 'Preference Quiz', element: PreferenceQuiz },
   { path: '/traveller/options', label: 'Itinerary Options', element: ItineraryOptions },
   { path: '/traveller/recommended', label: 'Recommended Itinerary', element: RecommendedItinerary },

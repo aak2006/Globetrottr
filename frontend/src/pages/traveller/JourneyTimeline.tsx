@@ -1,148 +1,132 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Badge, Button, AlertBanner } from '../../components/ui'
-import { initialTimelineEvents } from '../../mocks/divergenceMockData'
+import { Card, Badge, Spinner, buttonStyles } from '../../components/ui'
+import ReunionAlert from '../../components/ReunionAlert'
+import { useDivergenceData } from '../../hooks/useDivergenceData'
+import { cn } from '../../lib/cn'
 import { mockTravellerTrip } from '../../mocks/travellerOptionsMockData'
+import type { DivergenceTimelineEvent } from '../../types/divergence'
+
+function statusBadge(evt: DivergenceTimelineEvent) {
+  if (evt.is_deadline) return <Badge variant="danger">Meet-up</Badge>
+  if (evt.status === 'completed') return <Badge variant="success">Done</Badge>
+  if (evt.status === 'in_progress') return <Badge variant="navy">Now</Badge>
+  return <Badge variant="outline">Later</Badge>
+}
 
 export default function JourneyTimeline() {
-  const [activeDay, setActiveDay] = useState(2)
+  const { data } = useDivergenceData()
+  const today = data?.trip.current_day
+  const [pickedDay, setPickedDay] = useState<number | null>(null)
+  const activeDay = pickedDay ?? today ?? 1
+  const timelineEvents = data?.timelineEvents ?? []
+  const days = Array.from({ length: mockTravellerTrip.total_days }, (_, i) => i + 1)
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-        <span>/</span>
-        <span>Traveller</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Group Journey Timeline</span>
-      </nav>
-
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Header: same pattern as the company dashboard */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
-            Live Group Journey • {mockTravellerTrip.destination}
-          </p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight text-navy">Journey Timeline</h1>
-          <p className="mt-1 text-sm text-ink/70">
-            Follow group milestones, synchronized departure calls, and controlled divergence rendezvous points.
-          </p>
+          <p className="text-sm font-medium text-sage">{data?.trip.title ?? 'Your trip'}</p>
+          <h1 className="text-4xl">Journey timeline</h1>
+          <p className="mt-1 text-sm text-ink/70">Where the group is, and when everyone meets again.</p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <Link to="/traveller/motion-sickness">
-            <Button variant="outline" size="sm">
-              Motion Sickness Mode 🚗
-            </Button>
+        <div className="flex gap-2">
+          <Link to="/traveller/route-map" className={buttonStyles('outline', 'sm')}>
+            Route map
           </Link>
-          <Link to="/traveller/options">
-            <Button variant="secondary" size="sm">
-              Itinerary Options →
-            </Button>
+          <Link to="/traveller/updates" className={buttonStyles('secondary', 'sm')}>
+            Group updates
           </Link>
         </div>
       </header>
 
-      {/* Live Notice Banner */}
-      <AlertBanner variant="info" title="Day 2 Controlled Divergence Active">
-        Subgroups are currently exploring distinct activities. Mandatory reunion is scheduled for 12:30 PM at Hotel Silver Spoons Central Lawn.
-      </AlertBanner>
+      {data && <ReunionAlert trip={data.trip} />}
 
-      {/* Day Selector Pills */}
-      <div className="flex items-center gap-2" role="tablist">
-        {[1, 2, 3].map((d) => (
+      {/* Day pills: same style as the dashboard filters */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Choose a day">
+        {days.map((d) => (
           <button
             key={d}
             type="button"
-            role="tab"
-            aria-selected={activeDay === d}
-            onClick={() => setActiveDay(d)}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            aria-pressed={activeDay === d}
+            onClick={() => setPickedDay(d)}
+            className={cn(
+              'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
               activeDay === d
-                ? 'bg-navy text-cream shadow-xs'
-                : 'bg-white text-navy border border-navy/20 hover:border-navy/40'
-            }`}
+                ? 'border-navy bg-navy text-cream'
+                : 'border-navy/20 bg-white text-navy hover:border-navy/50',
+            )}
           >
-            Day {d} {d === 2 ? '• Today' : ''}
+            Day {d}
+            {d === today ? ' · Today' : ''}
           </button>
         ))}
       </div>
 
-      {/* Day Sequence Card */}
-      <Card padding="lg" className="space-y-6">
-        <div className="flex items-center justify-between border-b border-navy/10 pb-4">
-          <div>
-            <h2 className="text-2xl font-bold text-navy">
-              Day {activeDay} Schedule & Rendezvous Points
-            </h2>
-            <p className="text-xs text-ink/60 mt-0.5">
-              Munnar Central Highlands • All timings synced with trip coordinator
-            </p>
+      <Card>
+        <h2 className="text-2xl">🕒 Day {activeDay}</h2>
+
+        {!data ? (
+          <div className="py-8">
+            <Spinner size="sm" />
           </div>
+        ) : activeDay !== today ? (
+          // Only today's live plan exists in the shared data
+          <p className="mt-4 rounded-lg border border-navy/10 bg-cream p-6 text-center text-sm text-ink/70">
+            {activeDay < (today ?? 0)
+              ? `Day ${activeDay} is done. Its timeline isn't kept here.`
+              : `Day ${activeDay}'s timeline appears here on the day.`}{' '}
+            <Link to="/traveller/options" className="font-medium text-sky hover:underline">
+              See the full itinerary
+            </Link>
+          </p>
+        ) : (
+          <ol className="relative mt-5 space-y-3 pl-6 before:absolute before:bottom-2 before:left-2 before:top-2 before:w-0.5 before:bg-navy/15">
+            {timelineEvents.map((evt) => {
+              const isNow = evt.status === 'in_progress'
+              const showDetail = isNow || evt.is_deadline
 
-          <Badge variant="navy">
-            {activeDay === 2 ? 'In Progress' : activeDay === 1 ? 'Completed' : 'Upcoming'}
-          </Badge>
-        </div>
-
-        {/* Timeline Sequence */}
-        <div className="relative pl-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-navy/15 space-y-6">
-          {initialTimelineEvents.map((evt) => {
-            const isCompleted = evt.status === 'completed'
-            const isInProgress = evt.status === 'in_progress'
-
-            return (
-              <div key={evt.event_id} className="relative group">
-                {/* Node Bullet */}
-                <div
-                  className={`absolute -left-6 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white shadow-xs ${
-                    evt.is_deadline
-                      ? 'bg-flame ring-4 ring-flame/20'
-                      : isCompleted
-                      ? 'bg-sage'
-                      : isInProgress
-                      ? 'bg-navy ring-2 ring-sky'
-                      : 'bg-stone-300'
-                  }`}
-                />
-
-                <div
-                  className={`rounded-xl border p-4 transition-all ${
-                    evt.is_deadline
-                      ? 'border-flame/30 bg-flame/5'
-                      : isInProgress
-                      ? 'border-navy/20 bg-mint/30'
-                      : 'border-navy/10 bg-white'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cream border border-navy/10 text-navy">
-                        {evt.time}
-                      </span>
-                      <h3 className="text-base font-bold text-navy">{evt.title}</h3>
+              return (
+                <li key={evt.event_id} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute -left-[22px] top-3 h-3 w-3 rounded-full ring-2 ring-white',
+                      evt.is_deadline
+                        ? 'bg-flame'
+                        : evt.status === 'completed'
+                          ? 'bg-sage'
+                          : isNow
+                            ? 'bg-navy'
+                            : 'bg-navy/25',
+                    )}
+                  />
+                  <div
+                    className={cn(
+                      'rounded-xl border p-3.5',
+                      evt.is_deadline
+                        ? 'border-flame/40 bg-flame/5'
+                        : isNow
+                          ? 'border-navy/20 bg-mint/40'
+                          : 'border-transparent',
+                      evt.status === 'completed' && 'opacity-70',
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm">
+                        <span className="font-mono font-semibold text-navy">{evt.time}</span>
+                        <span className="ml-2 font-semibold text-navy">{evt.title}</span>
+                      </p>
+                      {statusBadge(evt)}
                     </div>
-
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                        isCompleted
-                          ? 'bg-mint text-sage-dark'
-                          : isInProgress
-                          ? 'bg-navy text-cream'
-                          : 'bg-stone-100 text-stone-600'
-                      }`}
-                    >
-                      {evt.is_deadline ? 'Deadline' : evt.status}
-                    </span>
+                    {showDetail && <p className="mt-1.5 text-sm text-ink/70">{evt.description}</p>}
                   </div>
-
-                  <p className="mt-2 text-sm text-ink/80 leading-relaxed">{evt.description}</p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                </li>
+              )
+            })}
+          </ol>
+        )}
       </Card>
     </div>
   )

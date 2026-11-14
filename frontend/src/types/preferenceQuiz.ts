@@ -60,6 +60,18 @@ export interface TravellerPreferences {
   additional_notes: string
   activities_to_avoid: string[]
   avoid_custom_text?: string
+
+  // Comfort settings (Motion Sickness Mode). Optional, set outside the quiz.
+  // Schema extension agreed with backend: same preferences endpoint, no separate settings API.
+  motion_alerts_enabled?: boolean
+  preferred_seat?: SeatPreference
+}
+
+export type SeatPreference = 'front' | 'middle' | 'rear'
+
+export interface ComfortSettings {
+  motion_alerts_enabled: boolean
+  preferred_seat: SeatPreference
 }
 
 export interface TravellerPreferenceSubmission {

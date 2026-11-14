@@ -177,7 +177,7 @@ export default function ItineraryOptions() {
           Home
         </Link>
         <span>/</span>
-        <span className="text-ink/40">Traveller</span>
+        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
         <span>/</span>
         <span className="text-sage font-semibold">Itinerary Options</span>
       </nav>

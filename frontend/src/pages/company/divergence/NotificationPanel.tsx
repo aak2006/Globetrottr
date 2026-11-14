@@ -14,6 +14,9 @@ export default function NotificationPanel({
   const [showBroadcastForm, setShowBroadcastForm] = useState(false)
   const [broadcastTitle, setBroadcastTitle] = useState('')
   const [broadcastMessage, setBroadcastMessage] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const VISIBLE = 4
+  const visibleNotifications = showAll ? notifications : notifications.slice(0, VISIBLE)
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault()
@@ -30,7 +33,7 @@ export default function NotificationPanel({
         <div className="flex items-center gap-2">
           <span className="text-xl">🔔</span>
           <h3 className="text-lg font-bold text-navy">
-            Divergence Activity Log & Alerts
+            Alerts
           </h3>
         </div>
 
@@ -81,7 +84,7 @@ export default function NotificationPanel({
 
       {/* Notification Stream */}
       <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
-        {notifications.map((notif) => {
+        {visibleNotifications.map((notif) => {
           const isWarning = notif.priority === 'warning'
           const isImportant = notif.priority === 'important'
 
@@ -110,6 +113,16 @@ export default function NotificationPanel({
           )
         })}
       </div>
+
+      {notifications.length > VISIBLE && (
+        <button
+          type="button"
+          onClick={() => setShowAll(!showAll)}
+          className="text-xs font-semibold text-sage hover:text-sage-dark hover:underline"
+        >
+          {showAll ? 'Show fewer' : `Show all ${notifications.length} alerts`}
+        </button>
+      )}
     </div>
   )
 }

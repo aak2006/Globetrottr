@@ -169,7 +169,7 @@ export default function RecommendedItinerary() {
         <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
           <Link to="/" className="hover:text-sage transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-ink/40">Traveller</span>
+          <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
           <span>/</span>
           <span className="text-sage font-semibold">Recommended Itinerary</span>
         </nav>
@@ -194,7 +194,7 @@ export default function RecommendedItinerary() {
         <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
           <Link to="/" className="hover:text-sage transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-ink/40">Traveller</span>
+          <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
           <span>/</span>
           <span className="text-sage font-semibold">Recommended Itinerary</span>
         </nav>
@@ -243,7 +243,7 @@ export default function RecommendedItinerary() {
       <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
         <Link to="/" className="hover:text-sage transition-colors">Home</Link>
         <span>/</span>
-        <span className="text-ink/40">Traveller</span>
+        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
         <span>/</span>
         <span className="text-sage font-semibold">Recommended Itinerary</span>
       </nav>

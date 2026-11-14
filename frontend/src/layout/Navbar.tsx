@@ -34,7 +34,7 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
   }, [])
 
   const solid = !overlay || scrolled || menuOpen
-  const home = user?.role === 'company' ? '/company/dashboard' : '/traveller/quiz'
+  const home = user?.role === 'company' ? '/company/dashboard' : '/traveller/dashboard'
   const homeLabel = user?.role === 'company' ? 'Dashboard' : 'My trip'
 
   const handleSignOut = () => {
@@ -72,7 +72,9 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
               <Link to={home} className="text-sm font-medium text-white/80 hover:text-white">
                 {homeLabel}
               </Link>
-              <span className="text-sm text-white/60">{user.name}</span>
+              <Link to="/profile" className="text-sm text-white/60 hover:text-white" title="Your profile">
+                {user.name}
+              </Link>
               <button type="button" onClick={handleSignOut} className={buttonStyles('secondary', 'sm')}>
                 Log out
               </button>
@@ -133,6 +135,9 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
               <>
                 <Link to={home} className={buttonStyles('secondary', 'sm')}>
                   {homeLabel}
+                </Link>
+                <Link to="/profile" className="text-sm text-white/80 hover:text-white">
+                  Profile
                 </Link>
                 <button type="button" onClick={handleSignOut} className="text-sm text-white/80 hover:text-white">
                   Log out

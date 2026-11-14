@@ -44,7 +44,10 @@ export default function QuizStepView({
           return (
             <div
               key={q.id}
-              className={`rounded-xl border p-5 sm:p-6 transition-all ${
+              id={`quiz-q-${q.id}`}
+              tabIndex={-1}
+              aria-invalid={isError || undefined}
+              className={`scroll-mt-24 rounded-xl border p-5 sm:p-6 outline-none transition-all focus-visible:ring-2 focus-visible:ring-flame/40 ${
                 isError
                   ? 'border-flame/40 bg-flame/5 shadow-xs'
                   : 'border-navy/10 bg-white shadow-xs'

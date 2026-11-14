@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Badge, Button, AlertBanner } from '../../components/ui'
+import { Card, Badge, Button, buttonStyles } from '../../components/ui'
+import ReunionAlert from '../../components/ReunionAlert'
+import { useDivergenceData } from '../../hooks/useDivergenceData'
+import { demoCoordinators } from '../../mocks/demoContacts'
+import { cn } from '../../lib/cn'
+import type { ControlledDivergenceTrip, DivergenceSubgroup } from '../../types/divergence'
 
 interface GroupUpdate {
   id: string
@@ -23,10 +28,9 @@ const initialUpdates: GroupUpdate[] = [
     sender: 'Vikram Joshi',
     senderRole: 'Lead Coordinator',
     timestamp: '11:45 AM (15 mins ago)',
-    content:
-      'All 3 subgroups (Tea Plantation Explorers, Chandy Hiking Crew, and Munnar Café & Spa) must regroup at Hotel Silver Spoons Central Lawn by 12:30 PM sharp for the buffet lunch and briefing.',
+    // Filled in from the shared divergence data, see withReunionDetails()
+    content: 'Loading the regrouping details…',
     priority: 'urgent',
-    location: 'Hotel Silver Spoons Central Lawn',
     acknowledged: false,
   },
   {
@@ -67,256 +71,163 @@ const initialUpdates: GroupUpdate[] = [
   },
 ]
 
+/** The reunion reminder is written from the same data the coordinator dashboard uses. */
+function withReunionDetails(
+  update: GroupUpdate,
+  trip?: ControlledDivergenceTrip,
+  subgroups?: DivergenceSubgroup[],
+): GroupUpdate {
+  if (update.category !== 'divergence' || !trip) return update
+  const names = subgroups?.map((g) => g.name).join(', ')
+  return {
+    ...update,
+    location: trip.reunion.reunion_point,
+    content: `All ${subgroups?.length ?? ''} subgroups${names ? ` (${names})` : ''} must regroup at ${trip.reunion.reunion_point} by ${trip.reunion.scheduled_time} sharp, followed by ${trip.reunion.next_fixed_activity}.`,
+  }
+}
+
+type Filter = 'all' | 'unread'
+
 export default function GroupUpdates() {
   const [updates, setUpdates] = useState<GroupUpdate[]>(initialUpdates)
-  const [filter, setFilter] = useState<'all' | 'divergence' | 'announcement' | 'schedule' | 'coordinator'>('all')
+  const [filter, setFilter] = useState<Filter>('all')
+  const { data: divergence } = useDivergenceData()
 
   const toggleAcknowledge = (id: string) => {
     setUpdates((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, acknowledged: !item.acknowledged } : item
-      )
+      prev.map((item) => (item.id === id ? { ...item, acknowledged: !item.acknowledged } : item)),
     )
   }
 
-  const filteredUpdates = updates.filter((u) => {
-    if (filter === 'all') return true
-    return u.category === filter
-  })
-
-  const unreadUrgent = updates.filter((u) => u.priority === 'urgent' && !u.acknowledged).length
+  const unreadCount = updates.filter((u) => !u.acknowledged).length
+  const visible = (filter === 'unread' ? updates.filter((u) => !u.acknowledged) : updates).map((u) =>
+    withReunionDetails(u, divergence?.trip, divergence?.subgroups),
+  )
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-        <span>/</span>
-        <span>Traveller</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Group Updates</span>
-      </nav>
-
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Header: same pattern as the company dashboard */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
-            Live Field Feed • Munnar Group Getaway
-          </p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight text-navy">Group Updates & Broadcasts</h1>
-          <p className="mt-1 text-sm text-ink/70">
-            Real-time notifications, divergence alerts, schedule updates, and coordinator announcements.
-          </p>
+          <p className="text-sm font-medium text-sage">{divergence?.trip.title ?? 'Your trip'}</p>
+          <h1 className="text-4xl">Group updates</h1>
+          <p className="mt-1 text-sm text-ink/70">Messages from your coordinators, newest first.</p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <Link to="/traveller/timeline">
-            <Button variant="outline" size="sm">
-              Timeline View
-            </Button>
+        <div className="flex gap-2">
+          <Link to="/traveller/timeline" className={buttonStyles('outline', 'sm')}>
+            Timeline
           </Link>
-          <Link to="/traveller/offline">
-            <Button variant="secondary" size="sm">
-              Offline Pack 📥
-            </Button>
+          <Link to="/traveller/offline" className={buttonStyles('secondary', 'sm')}>
+            Offline pack
           </Link>
         </div>
       </header>
 
-      {/* Urgent Alert Banner if pending urgent updates */}
-      {unreadUrgent > 0 && (
-        <AlertBanner variant="warning" title="Action Required: Unacknowledged Urgent Rendezvous">
-          You have {unreadUrgent} pending high-priority notice from the lead coordinator. Please review and acknowledge below.
-        </AlertBanner>
-      )}
+      {/* Next regrouping: the one thing a traveller must not miss */}
+      {divergence && <ReunionAlert trip={divergence.trip} />}
 
-      {/* Grid Layout: Feed on Left (2/3), Sidebar on Right (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left Column: Filter Pills + Updates List */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Filter Pills */}
-          <div className="flex flex-wrap gap-2 pb-1" role="tablist">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        {/* Feed */}
+        <section aria-label="Updates" className="space-y-4 lg:col-span-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter updates">
             {(
               [
-                { id: 'all', label: 'All Notices' },
-                { id: 'divergence', label: 'Divergence Alerts' },
-                { id: 'announcement', label: 'Announcements' },
-                { id: 'schedule', label: 'Schedule Changes' },
-                { id: 'coordinator', label: 'Coordinator Notes' },
+                { value: 'all', label: 'All' },
+                { value: 'unread', label: `Unread${unreadCount ? ` (${unreadCount})` : ''}` },
               ] as const
-            ).map((tab) => (
+            ).map((f) => (
               <button
-                key={tab.id}
+                key={f.value}
                 type="button"
-                role="tab"
-                aria-selected={filter === tab.id}
-                onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  filter === tab.id
-                    ? 'bg-navy text-white shadow-sm'
-                    : 'bg-white text-ink/70 hover:bg-mint/40 border border-navy/10'
-                }`}
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                  filter === f.value
+                    ? 'border-navy bg-navy text-cream'
+                    : 'border-navy/20 bg-white text-navy hover:border-navy/50',
+                )}
               >
-                {tab.label}
+                {f.label}
               </button>
             ))}
           </div>
 
-          {/* Updates Feed */}
-          <div className="space-y-4">
-            {filteredUpdates.length === 0 ? (
-              <Card className="text-center py-12">
-                <p className="text-sm text-ink/60">No updates matching this category.</p>
-              </Card>
-            ) : (
-              filteredUpdates.map((item) => {
-                const isUrgent = item.priority === 'urgent'
-                const isImportant = item.priority === 'important'
-
-                return (
-                  <Card
-                    key={item.id}
-                    className={`transition-all ${
-                      isUrgent
-                        ? 'border-l-4 border-l-flame'
-                        : isImportant
-                        ? 'border-l-4 border-l-sun-dark'
-                        : 'border-l-4 border-l-sage'
-                    }`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {isUrgent && <Badge variant="danger">Urgent Alert</Badge>}
-                          {isImportant && <Badge variant="warning">Important</Badge>}
-                          <Badge variant="navy">
-                            {item.category.toUpperCase()}
-                          </Badge>
-                          <span className="text-xs text-ink/50">{item.timestamp}</span>
-                        </div>
-                        <h2 className="mt-2 text-lg font-bold text-navy">{item.title}</h2>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleAcknowledge(item.id)}
-                        className={`self-start text-xs font-medium px-3 py-1.5 rounded-lg border transition-all ${
-                          item.acknowledged
-                            ? 'bg-mint/40 text-sage-dark border-sage/30'
-                            : 'bg-white text-ink/70 border-navy/20 hover:border-navy hover:text-navy'
-                        }`}
-                      >
-                        {item.acknowledged ? '✓ Acknowledged' : 'Mark as Read'}
-                      </button>
-                    </div>
-
-                    <p className="mt-3 text-sm text-ink/80 leading-relaxed">{item.content}</p>
-
-                    {item.location && (
-                      <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-cream px-3 py-1.5 text-xs font-medium text-navy border border-navy/10">
-                        <span>📍 Location:</span>
-                        <span className="font-semibold">{item.location}</span>
-                      </div>
-                    )}
-
-                    <div className="mt-4 pt-3 border-t border-navy/10 flex items-center justify-between text-xs text-ink/60">
-                      <div>
-                        Posted by <span className="font-semibold text-navy">{item.sender}</span> ({item.senderRole})
-                      </div>
-                    </div>
-                  </Card>
-                )
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Coordinator Contacts & Live Rendezvous Status */}
-        <div className="space-y-6">
-          {/* Rendezvous Countdown Card */}
-          <Card className="bg-gradient-to-br from-mint/40 to-white">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-sage">Next Regrouping</span>
-              <Badge variant="danger">30 mins left</Badge>
-            </div>
-            <h2 className="mt-2 text-xl font-bold text-navy">12:30 PM Gathering</h2>
-            <p className="mt-1 text-xs text-ink/70">
-              Hotel Silver Spoons Central Lawn for lunch and afternoon route briefing.
+          {visible.length === 0 ? (
+            <p className="rounded-lg border border-navy/10 bg-white p-6 text-center text-sm text-ink/70">
+              You're all caught up.
             </p>
-            <div className="mt-4 pt-3 border-t border-navy/10 flex items-center justify-between text-xs">
-              <span className="text-ink/60">Main Group Status:</span>
-              <span className="font-semibold text-sage-dark">Diverged (3 Subgroups)</span>
-            </div>
-          </Card>
+          ) : (
+            visible.map((item) => {
+              const isUrgent = item.priority === 'urgent'
+              const isImportant = item.priority === 'important'
 
-          {/* Coordinators Contact Card */}
-          <Card>
-            <h2 className="text-base font-bold text-navy">Trip Coordinators</h2>
-            <p className="text-xs text-ink/60 mt-0.5">Reach out immediately for assistance or delay reports.</p>
-
-            <div className="mt-4 space-y-3">
-              <div className="p-3 rounded-lg bg-cream/70 border border-navy/10 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-sm text-navy">Vikram Joshi</div>
-                  <div className="text-xs text-ink/60">Lead Field Coordinator</div>
-                </div>
-                <a
-                  href="tel:+919876543210"
-                  className="px-2.5 py-1 text-xs font-medium text-navy bg-white border border-navy/20 rounded-md hover:bg-mint/30"
+              return (
+                <Card
+                  key={item.id}
+                  className={cn(
+                    'border-l-4',
+                    isUrgent ? 'border-l-flame' : isImportant ? 'border-l-sun-dark' : 'border-l-sage',
+                    item.acknowledged && 'opacity-80',
+                  )}
                 >
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isUrgent && <Badge variant="danger">Urgent</Badge>}
+                    {isImportant && <Badge variant="warning">Important</Badge>}
+                    <span className="text-xs text-ink/60">
+                      {item.sender} · {item.timestamp}
+                    </span>
+                  </div>
+                  <h2 className="mt-2 text-lg">{item.title}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-ink/80">{item.content}</p>
+
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      size="sm"
+                      variant={item.acknowledged ? 'ghost' : 'outline'}
+                      onClick={() => toggleAcknowledge(item.id)}
+                    >
+                      {item.acknowledged ? '✓ Read' : 'Mark as read'}
+                    </Button>
+                  </div>
+                </Card>
+              )
+            })
+          )}
+        </section>
+
+        {/* Coordinators */}
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg">Need help?</h2>
+            <Badge variant="outline" className="text-[10px]">Demo contacts</Badge>
+          </div>
+          <p className="mt-0.5 text-xs text-ink/60">Call a coordinator for delays or emergencies.</p>
+
+          <ul className="mt-4 space-y-3">
+            {demoCoordinators.map((c) => (
+              <li
+                key={c.phone}
+                className="flex items-center justify-between rounded-lg border border-navy/10 bg-cream p-3"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-navy">{c.name}</p>
+                  <p className="text-xs text-ink/60">{c.role}</p>
+                </div>
+                <a href={`tel:${c.phone}`} className={buttonStyles('primary', 'sm')}>
                   Call
                 </a>
-              </div>
+              </li>
+            ))}
+          </ul>
 
-              <div className="p-3 rounded-lg bg-cream/70 border border-navy/10 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-sm text-navy">Sonia Rao</div>
-                  <div className="text-xs text-ink/60">Health & Logistics Guide</div>
-                </div>
-                <a
-                  href="tel:+919876543211"
-                  className="px-2.5 py-1 text-xs font-medium text-navy bg-white border border-navy/20 rounded-md hover:bg-mint/30"
-                >
-                  Call
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-navy/10 text-center">
-              <Link
-                to="/traveller/offline"
-                className="text-xs font-medium text-sky hover:underline"
-              >
-                Emergency offline protocol & local medical contacts →
-              </Link>
-            </div>
-          </Card>
-
-          {/* Quick Shortcuts */}
-          <Card>
-            <h2 className="text-base font-bold text-navy">Quick Shortcuts</h2>
-            <div className="mt-3 space-y-2">
-              <Link
-                to="/traveller/route-map"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🗺️ Route Map & Elevation Waypoints
-              </Link>
-              <Link
-                to="/traveller/motion-sickness"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🚗 Motion Sickness Advisory & Curvature
-              </Link>
-              <Link
-                to="/traveller/options"
-                className="block p-2 rounded-lg text-xs font-medium text-ink/80 hover:bg-cream hover:text-navy transition-colors border border-transparent hover:border-navy/10"
-              >
-                🎒 Itinerary Options & Subgroup Plans
-              </Link>
-            </div>
-          </Card>
-        </div>
+          <Link
+            to="/traveller/offline"
+            className="mt-4 block text-center text-xs font-medium text-sky hover:underline"
+          >
+            Offline emergency contacts →
+          </Link>
+        </Card>
       </div>
     </div>
   )

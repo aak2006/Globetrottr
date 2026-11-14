@@ -4,7 +4,7 @@ import {
   Button,
   Spinner,
   AlertBanner,
-  Badge,
+  ApprovalBadge,
   EmptyState,
 } from '../../components/ui'
 import type {
@@ -21,6 +21,7 @@ import ApprovalConfirmModal from './approval/ApprovalConfirmModal'
 import RejectConfirmModal from './approval/RejectConfirmModal'
 import DeleteConfirmModal from './approval/DeleteConfirmModal'
 import TravellerPreviewModal from './approval/TravellerPreviewModal'
+import { themeFor } from './approval/styleTheme'
 
 export default function ItineraryApproval() {
   const { tripId: routeTripId } = useParams<{ tripId: string }>()
@@ -395,6 +396,7 @@ export default function ItineraryApproval() {
     }
   }
 
+  const theme = themeFor(currentOption?.style)
   const isCurrentApproved = currentOption?.status === 'approved'
   const isCurrentRejected = currentOption?.status === 'rejected'
 
@@ -411,18 +413,9 @@ export default function ItineraryApproval() {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/company/dashboard" className="hover:text-sage transition-colors">
-          Company Dashboard
-        </Link>
-        <span>/</span>
-        <span className="text-ink/40">Trips</span>
-        <span>/</span>
-        <span className="font-mono text-ink/70">{trip?.trip_id || tripId}</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Itinerary Approval</span>
-      </nav>
+      <Link to="/company/dashboard" className="text-sm font-medium text-sage hover:text-sage-dark">
+        ← Back to dashboard
+      </Link>
 
       {/* Floating Notification Banner */}
       {notification && (
@@ -435,79 +428,45 @@ export default function ItineraryApproval() {
         </AlertBanner>
       )}
 
-      {/* SECTION A: Page Header */}
-      <header className="rounded-xl border border-navy/10 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="rounded-md bg-cream px-3 py-1 font-mono text-xs font-semibold text-navy border border-navy/10">
-                {trip?.trip_id || tripId}
-              </span>
-              <Badge variant={isCurrentApproved ? 'success' : 'warning'}>
-                {trip?.status || 'In Review'}
-              </Badge>
-            </div>
-
-            <h1 className="mt-2 text-4xl font-bold tracking-tight text-navy">
-              Itinerary Approval
-            </h1>
-            <p className="mt-1 text-sm text-ink/70">
-              Review, customise and approve AI-generated travel itineraries.
-            </p>
-          </div>
-
-          {/* Trip Meta Badges */}
-          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-cream p-3.5 border border-navy/10 text-xs">
-            <div className="flex items-center gap-1.5 font-medium text-navy">
-              <span className="text-sage">📍</span>
-              <span><strong>Trip:</strong> {trip?.title} ({trip?.destination})</span>
-            </div>
-            <span className="text-navy/20">|</span>
-            <div className="flex items-center gap-1.5 font-medium text-navy">
-              <span className="text-sage">👥</span>
-              <span>{trip?.traveller_count || 18} Travellers</span>
-            </div>
-            {trip?.start_date && (
-              <>
-                <span className="text-navy/20">|</span>
-                <div className="flex items-center gap-1.5 font-medium text-navy">
-                  <span className="text-sage">📅</span>
-                  <span>{trip.start_date} – {trip.end_date}</span>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+      {/* Page header: same pattern as the company dashboard */}
+      <header>
+        <p className="text-sm font-medium text-sage">
+          {trip?.title}
+        </p>
+        <h1 className="text-4xl">Itinerary approval</h1>
+        <p className="mt-1 text-sm text-ink/70">
+          {[
+            trip?.destination ?? null,
+            trip?.traveller_count ? `${trip.traveller_count} travellers` : null,
+            trip?.start_date ? `${trip.start_date} – ${trip.end_date}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'Pick an option, check the days, then approve or reject it.'}
+        </p>
       </header>
 
       {/* SECTION B: Itinerary Options Overview (Relaxed, Balanced, Adventure) */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-navy">Generated Itinerary Options</h2>
-            <p className="text-xs text-ink/70">
-              Compare the 3 AI-generated styles tailored to different pace and comfort profiles.
-            </p>
-          </div>
-
+          <h2 className="text-2xl">Choose an option</h2>
           <Button
             size="sm"
             variant="ghost"
             onClick={handleResetDemoData}
-            className="text-xs text-ink/60 hover:text-navy"
+            className="text-ink/60 hover:text-navy"
             title="Reset storage to original demo data"
           >
-            ↺ Reset Demo Data
+            ↺ Reset demo
           </Button>
         </div>
 
         {optionsSummary.length === 0 ? (
           <EmptyState
-            title="No Itinerary Options Available"
-            description="The AI has not generated options for this trip yet or options could not be retrieved."
+            title="No options yet"
+            description="Options appear here once they have been generated for this trip."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {optionsSummary.map((summary) => (
               <OptionCard
                 key={summary.option_id}
@@ -522,102 +481,68 @@ export default function ItineraryApproval() {
 
       {/* SECTION C & D: Detailed Itinerary View & Approval Workflow */}
       <section className="space-y-6">
-        {/* Selected Option Sticky Actions Bar */}
-        <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm">
+        {/* Selected option: summary + actions, sticky under the navbar */}
+        <div className={`sticky top-[84px] z-30 rounded-xl border p-4 shadow-sm transition-colors sm:p-5 ${theme.bar}`}>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left title & summary */}
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-ink/50">
-                  {currentOption?.option_id}
-                </span>
-                <h3 className="text-xl font-bold text-navy capitalize">
-                  {currentOption?.style} Itinerary Schedule
-                </h3>
-                {isCurrentApproved && (
-                  <Badge variant="success">Approved</Badge>
-                )}
-                {isCurrentRejected && (
-                  <Badge variant="danger">Rejected</Badge>
-                )}
-                {!isCurrentApproved && !isCurrentRejected && (
-                  <Badge variant="warning">Pending Approval</Badge>
-                )}
-
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-2xl">
+                  <span aria-hidden="true">{theme.icon}</span> {theme.title}
+                </h2>
+                {currentOption && <ApprovalBadge status={currentOption.status} />}
                 {hasUnsavedChanges && (
-                  <span className="rounded-full bg-sun/40 px-2.5 py-0.5 text-xs font-semibold text-navy border border-sun-dark/30 animate-pulse">
-                    ● Unsaved Changes
+                  <span className="rounded-full border border-sun-dark bg-sun px-2.5 py-0.5 text-xs font-semibold text-navy">
+                    Unsaved changes
                   </span>
                 )}
               </div>
-              <p className="text-xs text-ink/70 max-w-2xl">
-                {currentOption?.summary}
-              </p>
+              {currentOption?.summary && (
+                <p className="line-clamp-2 max-w-2xl text-sm text-ink/70">{currentOption.summary}</p>
+              )}
             </div>
 
-            {/* Right Action Buttons */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* Preview Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsPreviewModalOpen(true)}
-                className="text-xs font-semibold"
-              >
-                👁️ Preview Itinerary
-              </Button>
-
-              {/* Save Changes Button */}
-              {hasUnsavedChanges && (
+            <div className="flex flex-wrap items-center gap-2">
+              {hasUnsavedChanges ? (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleDiscardChanges}
-                    className="text-xs text-ink/60 hover:text-navy"
-                  >
+                  <Button variant="ghost" size="sm" onClick={handleDiscardChanges} className="text-ink/60 hover:text-navy">
                     Discard
                   </Button>
+                  <Button variant="primary" size="sm" loading={isSaving} onClick={handleSaveChanges}>
+                    Save changes
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => setIsPreviewModalOpen(true)}>
+                    Preview
+                  </Button>
+                  {!isCurrentRejected && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setIsRejectModalOpen(true)}
+                      disabled={isApproving || isRejecting}
+                    >
+                      Reject
+                    </Button>
+                  )}
                   <Button
                     variant="primary"
                     size="sm"
-                    loading={isSaving}
-                    onClick={handleSaveChanges}
-                    className="text-xs font-semibold shadow-xs"
+                    onClick={() => setIsApprovalModalOpen(true)}
+                    disabled={isCurrentApproved || isApproving || isRejecting}
                   >
-                    💾 Save Changes
+                    {isCurrentApproved ? 'Approved ✓' : 'Approve'}
                   </Button>
                 </>
               )}
-
-              {/* Reject Button */}
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setIsRejectModalOpen(true)}
-                disabled={isApproving || isRejecting}
-                className="text-xs font-semibold"
-              >
-                ✕ Reject Itinerary
-              </Button>
-
-              {/* Approve Button */}
-              <Button
-                variant={isCurrentApproved ? 'outline' : 'primary'}
-                size="sm"
-                onClick={() => setIsApprovalModalOpen(true)}
-                disabled={isCurrentApproved || isApproving || isRejecting}
-                className="text-xs font-semibold shadow-xs"
-              >
-                {isCurrentApproved ? '✓ Already Approved' : '✓ Approve Itinerary'}
-              </Button>
             </div>
           </div>
         </div>
 
         {/* Detailed Days & Activities */}
         {isLoadingOption ? (
-          <div className="flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-xl border border-navy/10 bg-white p-12">
+          <div className={`flex min-h-[300px] flex-col items-center justify-center space-y-3 rounded-xl border p-12 ${theme.day}`}>
             <Spinner size="md" />
             <p className="text-xs font-medium text-ink/60">
               Loading itinerary timeline...
@@ -629,10 +554,12 @@ export default function ItineraryApproval() {
             description="This itinerary option does not have any scheduled days."
           />
         ) : (
-          <div className="space-y-5">
-            {currentOption.days.map((day) => (
+          <div className="space-y-3">
+            {currentOption.days.map((day, i) => (
               <DayItineraryCard
-                key={day.day_number}
+                key={`${currentOption.option_id}-${day.day_number}`}
+                initiallyExpanded={i === 0}
+                theme={theme}
                 day={day}
                 onEditActivity={handleOpenEditActivity}
                 onDeleteActivity={handleOpenDeleteActivity}

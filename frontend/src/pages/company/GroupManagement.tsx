@@ -21,18 +21,9 @@ export default function GroupManagement() {
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/company/dashboard" className="hover:text-sage transition-colors">
-          Company Dashboard
-        </Link>
-        <span>/</span>
-        <span>Trips</span>
-        <span>/</span>
-        <span className="font-mono text-navy font-semibold">{tripId}</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Group Management</span>
-      </nav>
+      <Link to="/company/dashboard" className="text-sm font-medium text-sage hover:text-sage-dark">
+        ← Back to dashboard
+      </Link>
 
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4">

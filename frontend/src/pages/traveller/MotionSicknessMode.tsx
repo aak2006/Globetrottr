@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Card, Badge, Button, Checkbox } from '../../components/ui'
+import { useEffect, useState } from 'react'
+import { Card, Badge, Button } from '../../components/ui'
+import { cn } from '../../lib/cn'
+import { defaultComfortSettings, preferenceQuizService } from '../../services/preferenceQuizService'
+import type { ComfortSettings, SeatPreference } from '../../types/preferenceQuiz'
 
 const WINDING_ROAD_SECTORS = [
   {
@@ -41,133 +43,136 @@ const WINDING_ROAD_SECTORS = [
   },
 ]
 
+const SEATS: { id: SeatPreference; label: string }[] = [
+  { id: 'front', label: 'Front (best)' },
+  { id: 'middle', label: 'Middle' },
+  { id: 'rear', label: 'Rear' },
+]
+
 export default function MotionSicknessMode() {
-  const [motionAlertsEnabled, setMotionAlertsEnabled] = useState(true)
-  const [preferredSeat, setPreferredSeat] = useState('front')
+  const [settings, setSettings] = useState<ComfortSettings>(defaultComfortSettings)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const motionAlertsEnabled = settings.motion_alerts_enabled
+  const preferredSeat = settings.preferred_seat
+
+  // Load saved comfort settings from the traveller preferences
+  useEffect(() => {
+    let active = true
+    preferenceQuizService.getComfortSettings().then((s) => {
+      if (active) setSettings(s)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Optimistic update, then persist through the preferences API
+  const save = async (changes: Partial<ComfortSettings>) => {
+    setSettings((prev) => ({ ...prev, ...changes }))
+    setSaveState('saving')
+    try {
+      setSettings(await preferenceQuizService.updateComfortSettings(changes))
+      setSaveState('saved')
+    } catch {
+      setSaveState('error')
+    }
+  }
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-        <span>/</span>
-        <span>Traveller</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Motion Sickness Mode</span>
-      </nav>
-
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
-            Comfort-Aware Travel • Hill Incline & Winding Roads
-          </p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight text-navy">Motion Sickness Mode</h1>
-          <p className="mt-1 text-sm text-ink/70">
-            Advance warning for winding mountain roads, seat priority recommendations, and comfort safeguards.
-          </p>
-        </div>
-
-        <Badge variant={motionAlertsEnabled ? 'success' : 'default'} className="self-start sm:self-center text-sm py-1.5 px-3">
-          {motionAlertsEnabled ? '✓ Mode Active' : 'Mode Paused'}
-        </Badge>
+      {/* Header: same pattern as the company dashboard */}
+      <header>
+        <p className="text-sm font-medium text-sage">Comfort on winding roads</p>
+        <h1 className="text-4xl">Motion sickness mode</h1>
+        <p className="mt-1 text-sm text-ink/70">
+          We warn you before hairpin stretches and save you a better seat.
+        </p>
       </header>
 
-      {/* Hero Awareness Banner */}
-      <div className="rounded-xl border border-sage/40 bg-mint p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">🌿</span>
-            <h2 className="text-xl font-bold text-navy">Proactive Comfort Protection</h2>
-          </div>
-          <p className="text-sm text-ink/80 max-w-xl">
-            Munnar’s tea hills feature elevation changes and hairpin turns. Globetrottr alerts your group leaders in advance to schedule smooth stops.
-          </p>
-        </div>
-
-        <Button
-          variant={motionAlertsEnabled ? 'outline' : 'primary'}
-          onClick={() => setMotionAlertsEnabled(!motionAlertsEnabled)}
-        >
-          {motionAlertsEnabled ? 'Disable Comfort Mode' : 'Enable Comfort Mode'}
-        </Button>
-      </div>
-
-      {/* Preferences & Seating Settings */}
-      <Card title="Vehicle Preferences & Alerts" className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-navy">Preferred Seating Position</label>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'front', label: 'Front Passenger (Recommended)' },
-                { id: 'middle', label: 'Middle Row' },
-                { id: 'rear', label: 'Rear Window' },
-              ].map((seat) => (
-                <button
-                  key={seat.id}
-                  type="button"
-                  onClick={() => setPreferredSeat(seat.id)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-medium border transition-colors ${
-                    preferredSeat === seat.id
-                      ? 'bg-navy text-cream border-navy font-bold'
-                      : 'bg-white text-ink border-navy/20 hover:border-navy/40'
-                  }`}
-                >
-                  {seat.label}
-                </button>
-              ))}
+      {/* One control for the whole feature */}
+      <Card variant={motionAlertsEnabled ? 'highlighted' : 'default'} className="space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl">Comfort alerts</h2>
+              <Badge variant={motionAlertsEnabled ? 'success' : 'default'}>
+                {motionAlertsEnabled ? 'On' : 'Off'}
+              </Badge>
             </div>
-            <p className="text-xs text-ink/60">
-              Coordinators will reserve front-row seats in transit vans for sensitive travellers.
+            <p className="mt-1 text-sm text-ink/70">
+              A heads-up 20 minutes before the vehicle reaches a winding section.
             </p>
           </div>
+          <Button
+            variant={motionAlertsEnabled ? 'outline' : 'primary'}
+            onClick={() => save({ motion_alerts_enabled: !motionAlertsEnabled })}
+            aria-pressed={motionAlertsEnabled}
+          >
+            {motionAlertsEnabled ? 'Turn off' : 'Turn on'}
+          </Button>
+        </div>
 
-          <div className="space-y-2">
-            <Checkbox
-              label="Advance Curvature Push Notifications"
-              description="Notify me 20 minutes before our vehicle enters high-hairpin sectors."
-              checked={motionAlertsEnabled}
-              onChange={(e) => setMotionAlertsEnabled(e.target.checked)}
-            />
+        <div className="border-t border-navy/10 pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-navy">Preferred seat</p>
+            <p className="text-xs text-ink/60" aria-live="polite">
+              {saveState === 'saving' && 'Saving…'}
+              {saveState === 'saved' && '✓ Saved to your preferences'}
+              {saveState === 'error' && <span className="text-flame-dark">Couldn't save. Try again.</span>}
+            </p>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Preferred seat">
+            {SEATS.map((seat) => (
+              <button
+                key={seat.id}
+                type="button"
+                aria-pressed={preferredSeat === seat.id}
+                onClick={() => save({ preferred_seat: seat.id })}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                  preferredSeat === seat.id
+                    ? 'border-navy bg-navy text-cream'
+                    : 'border-navy/20 bg-white text-navy hover:border-navy/50',
+                )}
+              >
+                {seat.label}
+              </button>
+            ))}
           </div>
         </div>
       </Card>
 
-      {/* Upcoming Road Curvature Sectors */}
-      <div className="space-y-4">
-        <h3 className="text-2xl font-bold text-navy">Munnar High-Curvature Road Sectors</h3>
-        <div className="grid gap-5 md:grid-cols-3">
+      {/* Winding sections: one row each, tips on demand */}
+      <section className="space-y-4">
+        <h2 className="text-2xl">Winding sections ahead</h2>
+        <div className="space-y-3">
           {WINDING_ROAD_SECTORS.map((sec) => (
-            <Card key={sec.id} padding="md" className="flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <Badge variant="warning" className="text-[10px]">
-                    {sec.curvature}
-                  </Badge>
-                  <span className="text-xs font-mono text-ink/60">{sec.estimated_transit}</span>
-                </div>
-                <h4 className="font-bold text-navy text-base leading-snug">{sec.name}</h4>
-                <p className="mt-1 text-xs text-sage font-medium">{sec.comfort_level}</p>
-
-                <div className="mt-4 pt-3 border-t border-navy/10 space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink/50">
-                    Recommended Checklist:
+            <Card key={sec.id} padding="md">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-lg leading-snug">{sec.name}</h3>
+                  <p className="mt-0.5 text-sm text-ink/60">
+                    {sec.curvature} · {sec.estimated_transit}
                   </p>
-                  <ul className="text-xs text-ink/80 space-y-1">
-                    {sec.recommendations.map((rec, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-sage font-bold">•</span>
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
+                <Badge variant="warning">{sec.comfort_level}</Badge>
               </div>
+
+              <details className="group mt-3">
+                <summary className="cursor-pointer list-none text-sm font-medium text-sage hover:text-sage-dark">
+                  <span className="group-open:hidden">▸ Show {sec.recommendations.length} tips</span>
+                  <span className="hidden group-open:inline">▾ Hide tips</span>
+                </summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink/80 marker:text-sage">
+                  {sec.recommendations.map((rec) => (
+                    <li key={rec}>{rec}</li>
+                  ))}
+                </ul>
+              </details>
             </Card>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   )
 }

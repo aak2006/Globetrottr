@@ -124,6 +124,19 @@ export default function PreferenceQuiz() {
     }
 
     setValidationErrors(errors)
+
+    // Take the traveller straight to the first question they skipped
+    const firstMissing = stepConfig.questions.find((q) => errors[q.id])
+    if (firstMissing) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`quiz-q-${firstMissing.id}`)
+        if (!el) return
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+        el.focus({ preventScroll: true })
+      })
+    }
+
     return Object.keys(errors).length === 0
   }
 
@@ -208,7 +221,7 @@ export default function PreferenceQuiz() {
           Home
         </Link>
         <span>/</span>
-        <span className="text-ink/40">Traveller</span>
+        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
         <span>/</span>
         <span className="text-sage font-semibold">Preference Quiz</span>
       </nav>

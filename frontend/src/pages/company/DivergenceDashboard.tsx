@@ -152,29 +152,18 @@ export default function DivergenceDashboard() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center space-y-4">
         <Spinner size="lg" />
-        <p className="text-sm font-medium text-slate-600">
+        <p className="text-sm font-medium text-ink/60">
           Loading Controlled Divergence live dashboard...
         </p>
       </div>
     )
   }
 
-  const reunitedCount = subgroups.filter((g) => g.status === 'Reunited').length
-
   return (
     <div className="space-y-8 pb-16">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/company/dashboard" className="hover:text-sage transition-colors">
-          Company Dashboard
-        </Link>
-        <span>/</span>
-        <span className="text-ink/40">Trips</span>
-        <span>/</span>
-        <span className="font-mono text-ink/70">{trip.trip_id}</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Controlled Divergence</span>
-      </nav>
+      <Link to="/company/dashboard" className="text-sm font-medium text-sage hover:text-sage-dark">
+        ← Back to dashboard
+      </Link>
 
       {/* Floating Action Banner */}
       {feedback && (
@@ -190,7 +179,6 @@ export default function DivergenceDashboard() {
       <TripOverviewHeader
         trip={trip}
         activeSubgroupsCount={subgroups.length}
-        reunitedCount={reunitedCount}
         isTravellerView={isTravellerView}
         onToggleView={() => setIsTravellerView(!isTravellerView)}
         onResetData={handleResetData}

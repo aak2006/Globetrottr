@@ -4,12 +4,21 @@ import type {
   DivergenceSubgroup,
   SubgroupStatus,
 } from '../../../types/divergence'
+import { formatRemaining } from '../../../lib/reunionTime'
 
 interface ReunionStatusSectionProps {
   trip: ControlledDivergenceTrip
   subgroups: DivergenceSubgroup[]
   onUpdateStatus: (subgroupId: string, newStatus: SubgroupStatus) => void
   onInspectSubgroup: (subgroupId: string) => void
+}
+
+const statusVariant: Record<SubgroupStatus, 'success' | 'danger' | 'warning' | 'default'> = {
+  Reunited: 'success',
+  Delayed: 'danger',
+  Returning: 'warning',
+  Diverged: 'default',
+  Together: 'default',
 }
 
 export default function ReunionStatusSection({
@@ -19,201 +28,151 @@ export default function ReunionStatusSection({
   onInspectSubgroup,
 }: ReunionStatusSectionProps) {
   const reunitedCount = subgroups.filter((g) => g.status === 'Reunited').length
-  const returningCount = subgroups.filter((g) => g.status === 'Returning').length
   const delayedSubgroups = subgroups.filter((g) => g.status === 'Delayed')
-  const isAllReunited = reunitedCount === subgroups.length
+  const isAllReunited = subgroups.length > 0 && reunitedCount === subgroups.length
+  const progress = subgroups.length ? Math.round((reunitedCount / subgroups.length) * 100) : 0
+  const remaining = formatRemaining(trip.simulated_time, trip.reunion.scheduled_time)
 
   return (
-    <div className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-sm space-y-6">
-      {/* Top Header & Countdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy/10 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-cream text-navy font-bold text-lg border border-navy/10">
-              📍
-            </span>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-sage block">
-                Primary Reunion Hub
+    <div className="space-y-5">
+      {/* Reunion Deadline: the hero alert of this dashboard */}
+      <div
+        role="alert"
+        className="relative overflow-hidden rounded-2xl bg-flame p-6 text-white shadow-lg ring-4 ring-flame/20 sm:p-10"
+      >
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-white/85">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-navy">
-                {trip.reunion.reunion_point}
-              </h2>
-            </div>
+              Reunion deadline
+            </span>
+            <p className="mt-2 text-6xl font-black leading-none tracking-tight sm:text-7xl">
+              {trip.reunion.scheduled_time}
+            </p>
+            {remaining && (
+              <span className="mt-4 inline-block rounded-full bg-white px-4 py-1.5 text-base font-bold text-flame-dark">
+                ⏱ {remaining}
+              </span>
+            )}
           </div>
-          <p className="mt-1 text-xs text-ink/70 pl-11">
-            {trip.reunion.address} • All subgroups must reassemble here.
-          </p>
+
+          <div className="space-y-4 lg:max-w-sm lg:text-right">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-white/75">Meet at</span>
+              <h2 className="text-2xl font-black text-white sm:text-3xl">{trip.reunion.reunion_point}</h2>
+              <p className="text-sm text-white/85">{trip.reunion.address}</p>
+            </div>
+            <p className="text-sm text-white/85">
+              Then: <strong className="text-white">{trip.reunion.next_fixed_activity}</strong> at{' '}
+              {trip.reunion.next_activity_time}
+            </p>
+          </div>
         </div>
 
-        {/* Countdown Pill */}
-        <div className="rounded-xl bg-navy text-cream p-4 shadow-sm text-center shrink-0 border border-navy-dark">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-cream/70 block">
-            Reunion Deadline
-          </span>
-          <span className="text-2xl font-black block mt-0.5 text-sun">
-            {trip.reunion.scheduled_time}
-          </span>
-          <span className="text-[11px] font-semibold text-cream bg-white/15 px-2 py-0.5 rounded-full inline-block mt-1">
-            ⏱️ ~45 mins remaining
-          </span>
+        {/* Progress */}
+        <div className="mt-8 border-t border-white/25 pt-5">
+          <div className="mb-2 flex items-center justify-between text-sm font-bold">
+            <span>{reunitedCount} of {subgroups.length} subgroups reunited</span>
+            <span>{progress}%</span>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-white/25">
+            <div
+              className="h-full rounded-full bg-white transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          {isAllReunited && (
+            <p className="mt-3 text-sm font-bold">✓ Everyone is back. Ready for the next group activity.</p>
+          )}
         </div>
       </div>
 
-      {/* DELAYED WARNING BANNER if any subgroup is delayed */}
+      {/* Delay alert: who is late and how to reach them */}
       {delayedSubgroups.length > 0 && (
-        <div className="rounded-xl border border-flame/40 bg-flame/10 p-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">🚨</span>
-            <div>
-              <h4 className="font-bold text-flame-dark text-sm">
-                CRITICAL DIVERGENCE DELAY ALERT
-              </h4>
-              <p className="text-xs text-ink/80 mt-0.5 leading-relaxed">
-                {delayedSubgroups.map((g) => g.name).join(', ')} has been marked as{' '}
-                <strong>DELAYED</strong>. The group coordinator should contact leader{' '}
-                {delayedSubgroups.map((g) => `${g.leader.name} (${g.leader.phone})`).join(', ')}{' '}
-                to expedite return transit before the {trip.reunion.scheduled_time} deadline.
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border-2 border-flame bg-flame/10 p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-flame-dark">🚨 Delayed</h3>
+          <ul className="mt-2 space-y-1.5 text-sm text-ink">
+            {delayedSubgroups.map((g) => (
+              <li key={g.subgroup_id} className="flex flex-wrap items-center gap-x-2">
+                <strong>{g.name}</strong>
+                <span className="text-ink/60">· call {g.leader.name}</span>
+                <a href={`tel:${g.leader.phone}`} className="font-semibold text-flame-dark underline">
+                  {g.leader.phone}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {/* Subgroup Reunion Progress Cards */}
-      <div>
-        <div className="flex items-center justify-between text-xs font-semibold text-navy mb-3">
-          <span>Subgroup Reunion Status ({reunitedCount} / {subgroups.length} Reunited)</span>
-          <span className="text-ink/60">
-            {returningCount} Returning • {delayedSubgroups.length} Delayed
-          </span>
-        </div>
+      {/* Per-subgroup status + quick actions */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {subgroups.map((group) => {
+          const isReunited = group.status === 'Reunited'
+          const isDelayed = group.status === 'Delayed'
+          const isReturning = group.status === 'Returning'
 
-        {/* Progress bar */}
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-cream border border-navy/10 mb-5">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              isAllReunited ? 'bg-sage' : 'bg-sun-dark'
-            }`}
-            style={{ width: `${Math.round((reunitedCount / subgroups.length) * 100)}%` }}
-          />
-        </div>
-
-        {/* Subgroups Live Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {subgroups.map((group) => {
-            const isReunited = group.status === 'Reunited'
-            const isDelayed = group.status === 'Delayed'
-            const isReturning = group.status === 'Returning'
-
-            return (
-              <div
-                key={group.subgroup_id}
-                className={`rounded-xl border p-4 transition-all shadow-xs ${
-                  isDelayed
-                    ? 'border-flame/40 bg-flame/5 ring-1 ring-flame/20'
-                    : isReunited
-                    ? 'border-sage/40 bg-mint/30'
-                    : 'border-navy/10 bg-cream/40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{group.icon}</span>
-                    <h4 className="font-bold text-navy text-sm">{group.name}</h4>
-                  </div>
-
-                  <Badge
-                    variant={
-                      isReunited
-                        ? 'success'
-                        : isDelayed
-                        ? 'danger'
-                        : isReturning
-                        ? 'warning'
-                        : 'default'
-                    }
-                    className="text-[10px] font-bold"
-                  >
-                    {group.status}
-                  </Badge>
-                </div>
-
-                <div className="space-y-1 text-xs text-ink/70 mb-4">
-                  <p className="truncate">
-                    <strong>Leader:</strong> {group.leader.name}
-                  </p>
-                  <p className="truncate">
-                    <strong>Location:</strong> {group.location.name}
-                  </p>
-                  <p>
-                    <strong>Travellers:</strong> {group.traveller_ids.length} members
-                  </p>
-                </div>
-
-                {/* Coordinator manual status triggers */}
-                <div className="border-t border-navy/10 pt-3 flex flex-wrap gap-1.5">
-                  <Button
-                    size="sm"
-                    variant={isReturning ? 'secondary' : 'ghost'}
-                    onClick={() => onUpdateStatus(group.subgroup_id, 'Returning')}
-                    className="text-[10px] px-2 py-1 h-auto"
-                    disabled={isReturning}
-                  >
-                    Set Returning
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant={isReunited ? 'secondary' : 'ghost'}
-                    onClick={() => onUpdateStatus(group.subgroup_id, 'Reunited')}
-                    className="text-[10px] px-2 py-1 h-auto"
-                    disabled={isReunited}
-                  >
-                    Set Reunited ✓
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant={isDelayed ? 'danger' : 'ghost'}
-                    onClick={() => onUpdateStatus(group.subgroup_id, 'Delayed')}
-                    className="text-[10px] px-2 py-1 h-auto"
-                    disabled={isDelayed}
-                  >
-                    Mark Delayed ⚠️
-                  </Button>
-
-                  <button
-                    type="button"
-                    onClick={() => onInspectSubgroup(group.subgroup_id)}
-                    className="text-[11px] font-semibold text-sage hover:text-sage-dark hover:underline w-full text-center mt-1 pt-1"
-                  >
-                    View Members & Details →
-                  </button>
-                </div>
+          return (
+            <div
+              key={group.subgroup_id}
+              className={`rounded-xl border bg-white p-4 shadow-xs ${
+                isDelayed ? 'border-flame/50 ring-1 ring-flame/30' : isReunited ? 'border-sage/40' : 'border-navy/10'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onInspectSubgroup(group.subgroup_id)}
+                  className="flex items-center gap-2 text-left hover:underline"
+                  title="Show on map"
+                >
+                  <span className="text-xl" aria-hidden="true">{group.icon}</span>
+                  <span className="text-sm font-bold text-navy">{group.name}</span>
+                </button>
+                <Badge variant={statusVariant[group.status]} className="text-[10px] font-bold">
+                  {group.status}
+                </Badge>
               </div>
-            )
-          })}
-        </div>
-      </div>
 
-      {/* Next fixed activity reminder */}
-      <div className="rounded-lg bg-cream p-4 border border-navy/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-base">🍽️</span>
-          <div>
-            <span className="font-bold text-navy">
-              Next Common Group Activity: {trip.reunion.next_fixed_activity}
-            </span>
-            <span className="text-ink/60 block">
-              Scheduled immediately following reunion at {trip.reunion.next_activity_time}.
-            </span>
-          </div>
-        </div>
+              <p className="mt-1 text-xs text-ink/60">
+                {group.leader.name} · {group.traveller_ids.length} travellers
+              </p>
 
-        <Badge variant="navy">
-          Mandatory for all 18 travellers
-        </Badge>
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-navy/10 pt-3">
+                <Button
+                  size="sm"
+                  variant={isReturning ? 'secondary' : 'ghost'}
+                  onClick={() => onUpdateStatus(group.subgroup_id, 'Returning')}
+                  className="h-auto px-2 py-1 text-[11px]"
+                  disabled={isReturning}
+                >
+                  Returning
+                </Button>
+                <Button
+                  size="sm"
+                  variant={isReunited ? 'secondary' : 'ghost'}
+                  onClick={() => onUpdateStatus(group.subgroup_id, 'Reunited')}
+                  className="h-auto px-2 py-1 text-[11px]"
+                  disabled={isReunited}
+                >
+                  Reunited ✓
+                </Button>
+                <Button
+                  size="sm"
+                  variant={isDelayed ? 'danger' : 'ghost'}
+                  onClick={() => onUpdateStatus(group.subgroup_id, 'Delayed')}
+                  className="h-auto px-2 py-1 text-[11px]"
+                  disabled={isDelayed}
+                >
+                  Delayed
+                </Button>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

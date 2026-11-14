@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Badge, Button } from '../../../components/ui'
 import type {
   DivergenceSubgroup,
@@ -17,16 +18,22 @@ export default function SubgroupCards({
   onOpenReassignModal,
   onInspectSubgroup,
 }: SubgroupCardsProps) {
+  const [openRosters, setOpenRosters] = useState<Set<string>>(new Set())
+  const toggleRoster = (id: string) =>
+    setOpenRosters((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-xl font-bold tracking-tight text-navy">
-            Active Subgroups & Member Rosters
+            Subgroups
           </h3>
-          <p className="mt-0.5 text-xs text-ink/70">
-            Each subgroup follows its own specialized schedule. Travellers belong to strictly one subgroup at a time.
-          </p>
         </div>
       </div>
 
@@ -35,6 +42,7 @@ export default function SubgroupCards({
           const groupTravellers = travellers.filter((t) =>
             group.traveller_ids.includes(t.traveller_id)
           )
+          const isRosterOpen = openRosters.has(group.subgroup_id)
 
           return (
             <div
@@ -85,7 +93,6 @@ export default function SubgroupCards({
                     <span className="font-bold text-navy">{group.leader.name}</span>
                     <span className="text-ink/60 font-mono">{group.leader.phone}</span>
                   </div>
-                  <span className="text-[11px] text-ink/60 block">{group.leader.role}</span>
                 </div>
 
                 {/* Activity & Timings */}
@@ -97,9 +104,6 @@ export default function SubgroupCards({
                     <span className="font-bold text-navy text-sm block">
                       {group.activity.name}
                     </span>
-                    <p className="text-ink/70 text-xs mt-0.5 leading-relaxed">
-                      {group.activity.description}
-                    </p>
                   </div>
 
                   <div className="pt-2 border-t border-navy/10 grid grid-cols-2 gap-2 text-ink/70">
@@ -121,18 +125,24 @@ export default function SubgroupCards({
                 {/* Assigned Travellers Roster */}
                 <div className="mt-5 pt-4 border-t border-navy/10">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-bold text-navy">
-                      Assigned Travellers ({groupTravellers.length})
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleRoster(group.subgroup_id)}
+                      aria-expanded={isRosterOpen}
+                      className="text-xs font-bold text-navy hover:underline"
+                    >
+                      {isRosterOpen ? '▾' : '▸'} Members ({groupTravellers.length})
+                    </button>
                     <button
                       type="button"
                       onClick={() => onInspectSubgroup(group.subgroup_id)}
                       className="text-[11px] font-semibold text-sage hover:text-sage-dark hover:underline"
                     >
-                      Focus Group Map
+                      Show on map
                     </button>
                   </div>
 
+                  {isRosterOpen && (
                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                     {groupTravellers.map((traveller) => (
                       <div
@@ -159,6 +169,7 @@ export default function SubgroupCards({
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
               </div>
             </div>

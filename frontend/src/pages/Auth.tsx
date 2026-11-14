@@ -10,7 +10,7 @@ type Mode = 'login' | 'register'
 type Field = 'name' | 'companyName' | 'email' | 'password' | 'confirm'
 type Errors = Partial<Record<Field, string>>
 
-const home: Record<Role, string> = { company: '/company/dashboard', traveller: '/traveller/quiz' }
+const home: Record<Role, string> = { company: '/company/dashboard', traveller: '/traveller/dashboard' }
 const emailOk = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim())
 const emptyForm: Record<Field, string> = { name: '', companyName: '', email: '', password: '', confirm: '' }
 

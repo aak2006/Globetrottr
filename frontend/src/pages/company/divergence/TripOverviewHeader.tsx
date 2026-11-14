@@ -1,10 +1,9 @@
-import { Badge, Button } from '../../../components/ui'
+import { Button } from '../../../components/ui'
 import type { ControlledDivergenceTrip } from '../../../types/divergence'
 
 interface TripOverviewHeaderProps {
   trip: ControlledDivergenceTrip
   activeSubgroupsCount: number
-  reunitedCount: number
   isTravellerView: boolean
   onToggleView: () => void
   onResetData: () => void
@@ -13,13 +12,12 @@ interface TripOverviewHeaderProps {
 export default function TripOverviewHeader({
   trip,
   activeSubgroupsCount,
-  reunitedCount,
   isTravellerView,
   onToggleView,
   onResetData,
 }: TripOverviewHeaderProps) {
   return (
-    <header className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-sm">
+    <header className="rounded-xl border border-navy/10 bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -29,16 +27,13 @@ export default function TripOverviewHeader({
             <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
               📍 {trip.destination}
             </span>
-            <Badge variant="warning">
-              ⚡ Controlled Divergence Active
-            </Badge>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
-            Controlled Divergence Dashboard
+            Controlled Divergence
           </h1>
           <p className="mt-1 text-sm text-ink/70">
-            Manage temporary group branching, activity safety, and time-bound common reunion for {trip.title}.
+            Day {trip.current_day} · {trip.simulated_time} · {activeSubgroupsCount} subgroups · {trip.total_travellers} travellers
           </p>
         </div>
 
@@ -50,7 +45,7 @@ export default function TripOverviewHeader({
             onClick={onToggleView}
             className="text-xs font-bold"
           >
-            {isTravellerView ? 'Switch to Coordinator Mode ⚙️' : 'Switch to Traveller View 👤'}
+            {isTravellerView ? 'Coordinator view' : 'Traveller view'}
           </Button>
 
           <Button
@@ -65,50 +60,6 @@ export default function TripOverviewHeader({
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-navy/10 pt-5 text-xs">
-        <div className="rounded-lg bg-cream p-3.5 border border-navy/10">
-          <span className="text-[10px] font-bold uppercase text-ink/50 block">
-            Current Day & Time
-          </span>
-          <span className="text-sm font-bold text-navy block mt-0.5">
-            Day {trip.current_day} • {trip.simulated_time}
-          </span>
-          <span className="text-[11px] text-ink/60">{trip.current_date}</span>
-        </div>
-
-        <div className="rounded-lg bg-cream p-3.5 border border-navy/10">
-          <span className="text-[10px] font-bold uppercase text-ink/50 block">
-            Active Subgroups
-          </span>
-          <span className="text-sm font-bold text-navy block mt-0.5">
-            {activeSubgroupsCount} Subgroups
-          </span>
-          <span className="text-[11px] text-ink/60">{trip.total_travellers} Total Travellers</span>
-        </div>
-
-        <div className="rounded-lg bg-cream p-3.5 border border-navy/10">
-          <span className="text-[10px] font-bold uppercase text-ink/50 block">
-            Scheduled Reunion
-          </span>
-          <span className="text-sm font-bold text-flame-dark block mt-0.5">
-            ⏰ {trip.reunion.scheduled_time} (Deadline)
-          </span>
-          <span className="text-[11px] text-ink/60">{reunitedCount} / {activeSubgroupsCount} Reunited</span>
-        </div>
-
-        <div className="rounded-lg bg-cream p-3.5 border border-navy/10">
-          <span className="text-[10px] font-bold uppercase text-ink/50 block">
-            Next Fixed Group Activity
-          </span>
-          <span className="text-sm font-bold text-navy block mt-0.5 truncate" title={trip.reunion.next_fixed_activity}>
-            {trip.reunion.next_activity_time} – Feast
-          </span>
-          <span className="text-[11px] text-ink/60 truncate block" title={trip.reunion.reunion_point}>
-            {trip.reunion.reunion_point}
-          </span>
-        </div>
-      </div>
     </header>
   )
 }

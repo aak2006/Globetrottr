@@ -1,9 +1,43 @@
 import type {
+  ComfortSettings,
   TravellerPreferences,
   TravellerPreferenceSubmission,
 } from '../types/preferenceQuiz'
 
 const STORAGE_KEY = 'globetrottr_traveller_preferences'
+// Comfort settings chosen before the quiz exists. Merged into the preferences on submit,
+// because a stored submission is what marks the quiz as "taken".
+const PENDING_COMFORT_KEY = 'globetrottr_pending_comfort'
+
+export const defaultComfortSettings: ComfortSettings = {
+  motion_alerts_enabled: true,
+  preferred_seat: 'front',
+}
+
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = sessionStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function writeJson(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value))
+  } catch (e) {
+    console.warn(`Could not save ${key}:`, e)
+  }
+}
+
+function pickComfort(p: Partial<TravellerPreferences> | null | undefined): Partial<ComfortSettings> {
+  if (!p) return {}
+  const out: Partial<ComfortSettings> = {}
+  if (typeof p.motion_alerts_enabled === 'boolean') out.motion_alerts_enabled = p.motion_alerts_enabled
+  if (p.preferred_seat) out.preferred_seat = p.preferred_seat
+  return out
+}
 
 const delay = (ms: number = 350) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -97,16 +131,19 @@ export const preferenceQuizService = {
 
     const recommendedStyle = calculateRecommendedStyle(preferences)
 
+    // Keep comfort settings the traveller already chose (before the quiz, or before a retake)
+    const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY)
     const submission: TravellerPreferenceSubmission = {
       trip_id: tripId,
       traveller_id: travellerId,
       submitted_at: new Date().toISOString(),
-      preferences,
+      preferences: { ...preferences, ...pickComfort(pending), ...pickComfort(preferences) },
       recommended_style: recommendedStyle,
     }
 
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(submission))
+      sessionStorage.removeItem(PENDING_COMFORT_KEY)
     } catch (e) {
       console.warn('Could not save preference submission to sessionStorage:', e)
     }
@@ -134,10 +171,41 @@ export const preferenceQuizService = {
    * Clear saved preferences (for retaking the quiz).
    */
   async clearSavedPreferences(): Promise<void> {
+    // Retaking the quiz should not wipe comfort settings: park them until the next submit
+    const comfort = pickComfort(readJson<TravellerPreferenceSubmission>(STORAGE_KEY)?.preferences)
+    if (Object.keys(comfort).length) writeJson(PENDING_COMFORT_KEY, comfort)
     try {
       sessionStorage.removeItem(STORAGE_KEY)
     } catch (e) {
       console.warn(e)
     }
+  },
+
+  /**
+   * Comfort settings for Motion Sickness Mode.
+   * Simulates GET /travellers/{traveller_id}/preferences (comfort fields only).
+   */
+  async getComfortSettings(): Promise<ComfortSettings> {
+    await delay(100)
+    const saved = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+    const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY)
+    return { ...defaultComfortSettings, ...pickComfort(pending), ...pickComfort(saved?.preferences) }
+  },
+
+  /**
+   * Save comfort settings into the traveller's preferences.
+   * Simulates PATCH /travellers/{traveller_id}/preferences.
+   */
+  async updateComfortSettings(changes: Partial<ComfortSettings>): Promise<ComfortSettings> {
+    await delay(150)
+    const saved = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+    if (saved) {
+      saved.preferences = { ...saved.preferences, ...changes }
+      writeJson(STORAGE_KEY, saved)
+    } else {
+      const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY) ?? {}
+      writeJson(PENDING_COMFORT_KEY, { ...pending, ...changes })
+    }
+    return preferenceQuizService.getComfortSettings()
   },
 }

@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Card, Button } from '../../components/ui'
+import { Card, buttonStyles } from '../../components/ui'
 import { mockTravellerTrip } from '../../mocks/travellerOptionsMockData'
+import { initialDivergenceTrip } from '../../mocks/divergenceMockData'
 
 function createPin(emoji: string, bg: string, label: string) {
   return L.divIcon({
@@ -46,7 +48,7 @@ const WAYPOINTS = [
     type: 'Nature & Trekking',
     elevation: '1,820m',
     icon: '🧗',
-    color: '#FF4B0B',
+    color: '#0d315e',
   },
   {
     name: 'Top Station Ridge Overlook',
@@ -57,55 +59,51 @@ const WAYPOINTS = [
     color: '#1689F8',
   },
   {
-    name: 'Hotel Silver Spoons Lawn',
-    coords: [10.0872, 77.0608] as [number, number],
+    // Same place, name and coordinates as the shared divergence data
+    name: initialDivergenceTrip.reunion.reunion_point,
+    coords: [initialDivergenceTrip.reunion.lat, initialDivergenceTrip.reunion.lng] as [number, number],
     type: 'Central Reunion Hub',
     elevation: '1,500m',
     icon: '📍',
-    color: '#52745B',
+    color: '#FF4B0B', // flame = the group meeting point, same as the reunion alert
   },
 ]
 
 export default function RouteMap() {
   const center: [number, number] = [10.0905, 77.09]
+  const [map, setMap] = useState<L.Map | null>(null)
+  const [activeStop, setActiveStop] = useState<string | null>(null)
+
+  const focusStop = (name: string, coords: [number, number]) => {
+    setActiveStop(name)
+    map?.flyTo(coords, 14, { duration: 0.8 })
+    document.getElementById('route-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-        <span>/</span>
-        <span>Traveller</span>
-        <span>/</span>
-        <span className="text-sage font-semibold">Route Map</span>
-      </nav>
-
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Header: same pattern as the company dashboard */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
-            Geographic Navigator • {mockTravellerTrip.destination}
-          </p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight text-navy">Interactive Route Map</h1>
-          <p className="mt-1 text-sm text-ink/70">
-            Waypoints, scenic lookouts, and scheduled meeting hubs across Munnar’s Kannan Devan hills.
-          </p>
+          <p className="text-sm font-medium text-sage">{mockTravellerTrip.destination}</p>
+          <h1 className="text-4xl">Route map</h1>
+          <p className="mt-1 text-sm text-ink/70">Stops, viewpoints and the group meeting point.</p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <Link to="/traveller/timeline">
-            <Button variant="outline" size="sm">Timeline Schedule</Button>
+        <div className="flex gap-2">
+          <Link to="/traveller/timeline" className={buttonStyles('outline', 'sm')}>
+            Timeline
           </Link>
-          <Link to="/traveller/options">
-            <Button variant="secondary" size="sm">Explore Itineraries →</Button>
+          <Link to="/traveller/options" className={buttonStyles('secondary', 'sm')}>
+            Itineraries →
           </Link>
         </div>
       </header>
 
       {/* Map Card */}
-      <Card padding="none" className="overflow-hidden">
-        <div className="h-[460px] w-full">
-          <MapContainer center={center} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
+      {/* isolate + z-0: keeps Leaflet's high z-index layers inside the card, under the sticky navbar */}
+      <Card id="route-map" padding="none" className="relative isolate z-0 overflow-hidden scroll-mt-24">
+        <div className="h-[420px] w-full">
+          <MapContainer ref={setMap} center={center} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -125,23 +123,37 @@ export default function RouteMap() {
         </div>
       </Card>
 
-      {/* Waypoints List */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {WAYPOINTS.map((wp, i) => (
-          <Card key={i} padding="md">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint text-xl">
-                {wp.icon}
-              </span>
-              <div>
-                <h4 className="font-bold text-navy text-sm">{wp.name}</h4>
-                <p className="text-xs text-sage font-medium">{wp.type}</p>
-                <span className="text-[11px] text-ink/60">Elevation: {wp.elevation}</span>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {/* Stops: tap one to find it on the map */}
+      <section aria-label="Stops" className="space-y-3">
+        <h2 className="text-2xl">Stops</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {WAYPOINTS.map((wp) => {
+            const isActive = activeStop === wp.name
+            return (
+              <li key={wp.name}>
+                <button
+                  type="button"
+                  onClick={() => focusStop(wp.name, wp.coords)}
+                  aria-pressed={isActive}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky ${
+                    isActive ? 'border-navy bg-mint' : 'border-navy/10 bg-white hover:border-navy/30'
+                  }`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-xl" aria-hidden="true">
+                    {wp.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-navy">{wp.name}</span>
+                    <span className="block text-xs text-ink/60">
+                      {wp.type} · {wp.elevation}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
     </div>
   )
 }

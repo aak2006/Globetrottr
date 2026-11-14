@@ -7,6 +7,9 @@ interface DivergenceTimelineViewProps {
 export default function DivergenceTimelineView({
   events,
 }: DivergenceTimelineViewProps) {
+  const first = events[0]?.time
+  const deadline = events.find((e) => e.is_deadline)?.time ?? events[events.length - 1]?.time
+
   return (
     <div className="rounded-xl border border-navy/10 bg-white p-6 sm:p-8 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-navy/10 pb-4">
@@ -14,17 +17,16 @@ export default function DivergenceTimelineView({
           <div className="flex items-center gap-2">
             <span className="text-xl">⏳</span>
             <h3 className="text-xl font-bold text-navy">
-              Controlled Divergence Sequence & Window
+              Timeline
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-ink/70">
-            Time-bound schedule ensuring all subgroups complete activities and reassemble before the fixed group milestone.
-          </p>
         </div>
 
-        <span className="rounded-md bg-cream border border-navy/10 px-3 py-1 text-xs font-semibold text-navy self-start sm:self-center">
-          Window: 10:15 AM – 12:30 PM (2h 15m total)
-        </span>
+        {first && deadline && (
+          <span className="rounded-md bg-cream border border-navy/10 px-3 py-1 text-xs font-semibold text-navy self-start sm:self-center">
+            {first} – {deadline}
+          </span>
+        )}
       </div>
 
       <div className="relative pl-6 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-navy/15 space-y-6">
@@ -87,9 +89,11 @@ export default function DivergenceTimelineView({
                   </span>
                 </div>
 
-                <p className="mt-2 text-xs sm:text-sm text-ink/70 leading-relaxed">
-                  {evt.description}
-                </p>
+                {(isInProgress || isDeadline) && (
+                  <p className="mt-2 text-xs sm:text-sm text-ink/70 leading-relaxed">
+                    {evt.description}
+                  </p>
+                )}
               </div>
             </div>
           )

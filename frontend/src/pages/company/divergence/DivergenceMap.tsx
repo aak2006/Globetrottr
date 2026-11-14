@@ -49,29 +49,26 @@ export default function DivergenceMap({
   ]
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+    <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-navy/10 pb-3 mb-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xl">🗺️</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Divergence & Reunion Geographic Overview
+            <h3 className="text-lg font-bold text-navy">
+              Map
             </h3>
           </div>
-          <p className="text-xs text-slate-500">
-            OpenStreetMap representation of planned subgroup routes and the common rendezvous hub in Munnar.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
-            📍 Mock Coordinates • No GPS Claim
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60 bg-cream border border-navy/10 px-2.5 py-1 rounded-full">
+            Planned locations, not live GPS
           </span>
         </div>
       </div>
 
       {/* Map Canvas */}
-      <div className="relative h-[380px] w-full rounded-2xl overflow-hidden border border-slate-200 shadow-inner z-0">
+      <div className="relative h-[380px] w-full rounded-lg overflow-hidden border border-navy/10 shadow-inner z-0">
         <MapContainer
           center={center}
           zoom={12}
@@ -86,13 +83,12 @@ export default function DivergenceMap({
           {/* Starting Point Marker */}
           <Marker
             position={startCoords}
-            icon={createHtmlIcon('🏁', '#334155', 'Start Plaza')}
+            icon={createHtmlIcon('🏁', '#124076', 'Start')}
           >
             <Popup>
               <div className="p-1 text-xs">
-                <h4 className="font-bold text-slate-900">{trip.starting_point.name}</h4>
-                <p className="text-slate-500">{trip.starting_point.address}</p>
-                <p className="mt-1 font-semibold text-slate-700">Divergence started here at 10:15 AM</p>
+                <h4 className="font-bold text-navy">{trip.starting_point.name}</h4>
+                <p className="text-ink/60">{trip.starting_point.address}</p>
               </div>
             </Popup>
           </Marker>
@@ -100,19 +96,15 @@ export default function DivergenceMap({
           {/* Reunion Hub Marker */}
           <Marker
             position={reunionCoords}
-            icon={createHtmlIcon('📍', '#e11d48', 'Reunion Lawn')}
+            icon={createHtmlIcon('📍', '#FF4B0B', 'Reunion')}
           >
             <Popup>
               <div className="p-1 text-xs">
-                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
-                  MANDATORY REUNION
-                </span>
-                <h4 className="font-bold text-slate-900 mt-1">{trip.reunion.reunion_point}</h4>
-                <p className="text-slate-500">{trip.reunion.address}</p>
-                <p className="mt-1 font-bold text-rose-600">
+                <h4 className="font-bold text-navy">{trip.reunion.reunion_point}</h4>
+                <p className="text-ink/60">{trip.reunion.address}</p>
+                <p className="mt-1 font-bold text-flame-dark">
                   Deadline: {trip.reunion.scheduled_time}
                 </p>
-                <p className="text-slate-600">Next: {trip.reunion.next_fixed_activity}</p>
               </div>
             </Popup>
           </Marker>
@@ -149,7 +141,7 @@ export default function DivergenceMap({
                   <Popup>
                     <div className="p-1 text-xs">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-900">{group.name}</span>
+                        <span className="font-bold text-navy">{group.name}</span>
                         <span
                           className="rounded px-1.5 py-0.2 text-[9px] font-bold text-white"
                           style={{ backgroundColor: group.color }}
@@ -157,13 +149,10 @@ export default function DivergenceMap({
                           {group.status}
                         </span>
                       </div>
-                      <p className="font-semibold text-slate-800 mt-1">{group.activity.name}</p>
-                      <p className="text-slate-500">{group.location.address}</p>
-                      <p className="mt-1 text-slate-600">
-                        <strong>Leader:</strong> {group.leader.name} ({group.leader.phone})
-                      </p>
-                      <p className="text-slate-600">
-                        <strong>Members:</strong> {group.traveller_ids.length} Travellers
+                      <p className="font-semibold text-navy mt-1">{group.activity.name}</p>
+                      <p className="text-ink/60">{group.location.name}</p>
+                      <p className="mt-1 text-ink/70">
+                        {group.leader.name} · {group.leader.phone}
                       </p>
                     </div>
                   </Popup>
@@ -175,13 +164,13 @@ export default function DivergenceMap({
       </div>
 
       {/* Map Legend */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink/70">
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-slate-700" /> Start Assembly
+            <span className="h-3 w-3 rounded-full bg-navy" /> Start
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-rose-600" /> Common Reunion Hub (12:30 PM)
+            <span className="h-3 w-3 rounded-full bg-flame" /> Reunion ({trip.reunion.scheduled_time})
           </span>
           {subgroups.map((g) => (
             <button
@@ -196,13 +185,10 @@ export default function DivergenceMap({
                 className="h-3 w-3 rounded-full"
                 style={{ backgroundColor: g.color }}
               />
-              <span>{g.name} ({g.status})</span>
+              <span>{g.name}</span>
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-slate-400">
-          Dotted lines indicate planned transit corridors
-        </span>
       </div>
     </div>
   )
