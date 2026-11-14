@@ -1,0 +1,451 @@
+{
+  "trip_id": "MUNNAR-DEMO-001",
+  "options": [
+    {
+      "option_id": "MUNNAR-DEMO-001_relaxed",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "relaxed",
+      "status": "pending_approval",
+      "summary": "A relaxed Munnar experience focusing on core highlights with comfortable pacing and ample rest.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M001",
+              "name": "Munnar Tea Museum",
+              "description": "Explore the history and process of tea production in the Munnar region.",
+              "location": {
+                "name": "Munnar Tea Museum",
+                "latitude": 10.095544,
+                "longitude": 77.050717
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": true,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "10:00",
+              "end_time": "11:30"
+            },
+            {
+              "activity_id": "M002",
+              "name": "Tea Garden Visit",
+              "description": "Enjoy views of tea plantations and learn about the tea-growing landscape.",
+              "location": {
+                "name": "Representative Munnar tea garden area (demo location)",
+                "latitude": 10.087873,
+                "longitude": 77.06398
+              },
+              "duration": 90,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "14:30",
+              "end_time": "16:00"
+            }
+          ]
+        },
+        {
+          "day_number": 2,
+          "activities": [
+            {
+              "activity_id": "M004",
+              "name": "Eravikulam National Park Visit",
+              "description": "Visit the national park area to experience mountain landscapes and nature, subject to entry rules and operating conditions.",
+              "location": {
+                "name": "Eravikulam National Park representative point (demo location)",
+                "latitude": 10.165,
+                "longitude": 77.063
+              },
+              "duration": 150,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "moderate",
+              "start_time": "09:30",
+              "end_time": "12:00"
+            },
+            {
+              "activity_id": "M005",
+              "name": "Mattupetty Dam",
+              "description": "Enjoy the reservoir scenery and nearby viewpoints; optional activities depend on local availability.",
+              "location": {
+                "name": "Mattupetty Dam",
+                "latitude": 10.106,
+                "longitude": 77.124
+              },
+              "duration": 75,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "15:00",
+              "end_time": "16:15"
+            }
+          ]
+        },
+        {
+          "day_number": 3,
+          "activities": [
+            {
+              "activity_id": "M008",
+              "name": "Local Kerala Food Experience",
+              "description": "Try local Kerala dishes at a restaurant selected and verified by the travel company.",
+              "location": {
+                "name": "Representative Munnar town food location (demo point, restaurant to be confirmed)",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 75,
+              "category": "food",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "12:30",
+              "end_time": "13:45"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "option_id": "MUNNAR-DEMO-001_balanced",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "balanced",
+      "status": "pending_approval",
+      "summary": "A balanced experience combining sightseeing, local town exploration and nature.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M001",
+              "name": "Munnar Tea Museum",
+              "description": "Explore the history and process of tea production in the Munnar region.",
+              "location": {
+                "name": "Munnar Tea Museum",
+                "latitude": 10.095544,
+                "longitude": 77.050717
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": true,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "09:30",
+              "end_time": "11:00"
+            },
+            {
+              "activity_id": "M002",
+              "name": "Tea Garden Visit",
+              "description": "Enjoy views of tea plantations and learn about the tea-growing landscape.",
+              "location": {
+                "name": "Representative Munnar tea garden area (demo location)",
+                "latitude": 10.087873,
+                "longitude": 77.06398
+              },
+              "duration": 90,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "13:30",
+              "end_time": "15:00"
+            },
+            {
+              "activity_id": "M003",
+              "name": "Munnar Town Exploration",
+              "description": "Explore the town area, local shops and nearby viewpoints at a comfortable pace.",
+              "location": {
+                "name": "Munnar town representative point (demo location)",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 75,
+              "category": "local_exploration",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "16:30",
+              "end_time": "17:45"
+            }
+          ]
+        },
+        {
+          "day_number": 2,
+          "activities": [
+            {
+              "activity_id": "M004",
+              "name": "Eravikulam National Park Visit",
+              "description": "Visit the national park area to experience mountain landscapes and nature, subject to entry rules and operating conditions.",
+              "location": {
+                "name": "Eravikulam National Park representative point (demo location)",
+                "latitude": 10.165,
+                "longitude": 77.063
+              },
+              "duration": 150,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "moderate",
+              "start_time": "09:00",
+              "end_time": "11:30"
+            },
+            {
+              "activity_id": "M005",
+              "name": "Mattupetty Dam",
+              "description": "Enjoy the reservoir scenery and nearby viewpoints; optional activities depend on local availability.",
+              "location": {
+                "name": "Mattupetty Dam",
+                "latitude": 10.106,
+                "longitude": 77.124
+              },
+              "duration": 75,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "14:00",
+              "end_time": "15:15"
+            },
+            {
+              "activity_id": "M006",
+              "name": "Echo Point",
+              "description": "Stop at the scenic Echo Point area and enjoy the lake and surrounding hills.",
+              "location": {
+                "name": "Echo Point, Munnar",
+                "latitude": 10.12079,
+                "longitude": 77.15182
+              },
+              "duration": 60,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "16:00",
+              "end_time": "17:00"
+            }
+          ]
+        },
+        {
+          "day_number": 3,
+          "activities": [
+            {
+              "activity_id": "M008",
+              "name": "Local Kerala Food Experience",
+              "description": "Try local Kerala dishes at a restaurant selected and verified by the travel company.",
+              "location": {
+                "name": "Representative Munnar town food location (demo point, restaurant to be confirmed)",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 75,
+              "category": "food",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "12:30",
+              "end_time": "13:45"
+            },
+            {
+              "activity_id": "M009",
+              "name": "Scenic Photography Stop",
+              "description": "Spend time at a company-verified viewpoint for landscape photography, subject to weather and access.",
+              "location": {
+                "name": "Representative Munnar viewpoint (demo location, exact viewpoint to be confirmed)",
+                "latitude": 10.06,
+                "longitude": 77.06
+              },
+              "duration": 45,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "15:30",
+              "end_time": "16:15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "option_id": "MUNNAR-DEMO-001_adventure",
+      "trip_id": "MUNNAR-DEMO-001",
+      "style": "adventure",
+      "status": "pending_approval",
+      "summary": "An active Munnar experience covering all outdoor walks, viewpoints and scenic trails.",
+      "days": [
+        {
+          "day_number": 1,
+          "activities": [
+            {
+              "activity_id": "M001",
+              "name": "Munnar Tea Museum",
+              "description": "Explore the history and process of tea production in the Munnar region.",
+              "location": {
+                "name": "Munnar Tea Museum",
+                "latitude": 10.095544,
+                "longitude": 77.050717
+              },
+              "duration": 90,
+              "category": "sightseeing",
+              "is_fixed": true,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "09:00",
+              "end_time": "10:30"
+            },
+            {
+              "activity_id": "M002",
+              "name": "Tea Garden Visit",
+              "description": "Enjoy views of tea plantations and learn about the tea-growing landscape.",
+              "location": {
+                "name": "Representative Munnar tea garden area (demo location)",
+                "latitude": 10.087873,
+                "longitude": 77.06398
+              },
+              "duration": 90,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "11:30",
+              "end_time": "13:00"
+            },
+            {
+              "activity_id": "M003",
+              "name": "Munnar Town Exploration",
+              "description": "Explore the town area, local shops and nearby viewpoints at a comfortable pace.",
+              "location": {
+                "name": "Munnar town representative point (demo location)",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 75,
+              "category": "local_exploration",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "15:00",
+              "end_time": "16:15"
+            }
+          ]
+        },
+        {
+          "day_number": 2,
+          "activities": [
+            {
+              "activity_id": "M004",
+              "name": "Eravikulam National Park Visit",
+              "description": "Visit the national park area to experience mountain landscapes and nature, subject to entry rules and operating conditions.",
+              "location": {
+                "name": "Eravikulam National Park representative point (demo location)",
+                "latitude": 10.165,
+                "longitude": 77.063
+              },
+              "duration": 150,
+              "category": "nature",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "moderate",
+              "start_time": "08:30",
+              "end_time": "11:00"
+            },
+            {
+              "activity_id": "M005",
+              "name": "Mattupetty Dam",
+              "description": "Enjoy the reservoir scenery and nearby viewpoints; optional activities depend on local availability.",
+              "location": {
+                "name": "Mattupetty Dam",
+                "latitude": 10.106,
+                "longitude": 77.124
+              },
+              "duration": 75,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "13:00",
+              "end_time": "14:15"
+            },
+            {
+              "activity_id": "M006",
+              "name": "Echo Point",
+              "description": "Stop at the scenic Echo Point area and enjoy the lake and surrounding hills.",
+              "location": {
+                "name": "Echo Point, Munnar",
+                "latitude": 10.12079,
+                "longitude": 77.15182
+              },
+              "duration": 60,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "15:00",
+              "end_time": "16:00"
+            }
+          ]
+        },
+        {
+          "day_number": 3,
+          "activities": [
+            {
+              "activity_id": "M007",
+              "name": "Tea Plantation Nature Walk",
+              "description": "Take a guided or self-guided walk in a permitted tea plantation area; confirm access and route conditions before visiting.",
+              "location": {
+                "name": "Representative Munnar tea plantation area (demo location)",
+                "latitude": 10.087873,
+                "longitude": 77.06398
+              },
+              "duration": 90,
+              "category": "outdoor",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "moderate",
+              "start_time": "09:00",
+              "end_time": "10:30"
+            },
+            {
+              "activity_id": "M008",
+              "name": "Local Kerala Food Experience",
+              "description": "Try local Kerala dishes at a restaurant selected and verified by the travel company.",
+              "location": {
+                "name": "Representative Munnar town food location (demo point, restaurant to be confirmed)",
+                "latitude": 10.0889,
+                "longitude": 77.0595
+              },
+              "duration": 75,
+              "category": "food",
+              "is_fixed": false,
+              "is_optional": false,
+              "walking_level": "easy",
+              "start_time": "12:30",
+              "end_time": "13:45"
+            },
+            {
+              "activity_id": "M009",
+              "name": "Scenic Photography Stop",
+              "description": "Spend time at a company-verified viewpoint for landscape photography, subject to weather and access.",
+              "location": {
+                "name": "Representative Munnar viewpoint (demo location, exact viewpoint to be confirmed)",
+                "latitude": 10.06,
+                "longitude": 77.06
+              },
+              "duration": 45,
+              "category": "sightseeing",
+              "is_fixed": false,
+              "is_optional": true,
+              "walking_level": "easy",
+              "start_time": "15:00",
+              "end_time": "15:45"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
