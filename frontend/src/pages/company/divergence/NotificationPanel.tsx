@@ -76,7 +76,7 @@ export default function NotificationPanel({
               Cancel
             </Button>
             <Button size="sm" variant="primary" type="submit" className="text-xs font-bold">
-              Send Alert 📢
+              Send alert
             </Button>
           </div>
         </form>
@@ -101,7 +101,6 @@ export default function NotificationPanel({
             >
               <div className="flex items-center justify-between gap-2 mb-1">
                 <div className="flex items-center gap-1.5 font-bold">
-                  <span>{isWarning ? '⚠️' : isImportant ? '⏱️' : 'ℹ️'}</span>
                   <span className="text-sm text-navy">{notif.title}</span>
                 </div>
                 <span className="text-[10px] text-ink/50 font-mono font-medium">

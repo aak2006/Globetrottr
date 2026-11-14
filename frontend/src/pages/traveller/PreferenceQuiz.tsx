@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
 import { Button, Card, AlertBanner } from '../../components/ui'
 import { QUIZ_STEPS } from '../../data/quizQuestions'
 import type {
@@ -215,16 +214,6 @@ export default function PreferenceQuiz() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Top Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">
-          Home
-        </Link>
-        <span>/</span>
-        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-        <span>/</span>
-        <span className="text-sage font-semibold">Preference Quiz</span>
-      </nav>
 
       {/* VIEW: INTRO LANDING */}
       {viewMode === 'intro' && (
@@ -233,10 +222,10 @@ export default function PreferenceQuiz() {
           <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-navy via-navy to-navy-dark p-8 sm:p-12 text-cream shadow-sm">
             <div className="relative z-10 max-w-2xl space-y-4">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase text-sun backdrop-blur-sm border border-white/20">
-                <span>✨</span> Personalised Group Travel
+                Personalised Group Travel
               </span>
 
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl text-cream">
+              <h1 className="text-4xl text-cream">
                 Find Your Travel Style
               </h1>
 
@@ -247,15 +236,15 @@ export default function PreferenceQuiz() {
 
               <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-medium text-cream/70">
                 <span className="flex items-center gap-1.5">
-                  <span>⏱️</span> Takes ~2–3 minutes
+                  Takes ~2–3 minutes
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <span>🎯</span> 6 easy steps
+                  6 easy steps
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <span>🔒</span> Tailored just for you
+                  Tailored just for you
                 </span>
               </div>
 

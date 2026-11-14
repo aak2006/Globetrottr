@@ -38,7 +38,7 @@ export default function ReunionStatusSection({
       {/* Reunion Deadline: the hero alert of this dashboard */}
       <div
         role="alert"
-        className="relative overflow-hidden rounded-2xl bg-flame p-6 text-white shadow-lg ring-4 ring-flame/20 sm:p-10"
+        className="relative overflow-hidden rounded-xl bg-flame p-6 text-white shadow-lg ring-4 ring-flame/20 sm:p-10"
       >
         <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div>

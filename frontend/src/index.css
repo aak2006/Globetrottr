@@ -206,3 +206,23 @@
   position: relative;
   z-index: 1;
 }
+/* 404 page: drifting clouds and a plane bobbing on its orbit */
+@keyframes nf-float {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(10px); }
+}
+@keyframes nf-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.nf-float { animation: nf-float 6s ease-in-out infinite; }
+.nf-float-slow { animation: nf-float 9s ease-in-out infinite reverse; }
+.nf-orbit { animation: nf-bob 3s ease-in-out infinite; transform-box: fill-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-float,
+  .nf-float-slow,
+  .nf-orbit {
+    animation: none;
+  }
+}

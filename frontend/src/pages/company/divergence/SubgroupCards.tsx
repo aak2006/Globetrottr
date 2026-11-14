@@ -110,13 +110,13 @@ export default function SubgroupCards({
                     <div>
                       <span className="text-[10px] uppercase font-bold text-ink/50 block">Location</span>
                       <span className="truncate block font-medium" title={group.location.address}>
-                        📍 {group.location.name}
+                        {group.location.name}
                       </span>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase font-bold text-ink/50 block">Schedule Window</span>
                       <span className="font-medium text-navy">
-                        ⏰ {group.start_time} – {group.expected_completion_time}
+                        {group.start_time} – {group.expected_completion_time}
                       </span>
                     </div>
                   </div>

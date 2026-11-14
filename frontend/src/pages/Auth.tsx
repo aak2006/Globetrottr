@@ -89,7 +89,7 @@ export default function Auth() {
       </p>
 
       <Card className="mt-6">
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-100 p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-mint/60 p-1">
           {(['traveller', 'company'] as Role[]).map((r) => (
             <button
               key={r}

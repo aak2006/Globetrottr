@@ -1,17 +1,20 @@
 import { ApprovalBadge } from '../../../components/ui'
 import { cn } from '../../../lib/cn'
-import type { ItineraryOptionSummary } from '../../../types/approval'
+import type { ItineraryOption } from '../../../types'
 import { themeFor } from './styleTheme'
 
 interface OptionCardProps {
-  option: ItineraryOptionSummary
+  option: ItineraryOption
   isSelected: boolean
   onSelect: () => void
+  /** Small dot when the option has unsaved edits */
+  hasDraft?: boolean
 }
 
 /** Compact, tab-like selector for one generated option. Colours come from the shared style theme. */
-export default function OptionCard({ option, isSelected, onSelect }: OptionCardProps) {
+export default function OptionCard({ option, isSelected, onSelect, hasDraft }: OptionCardProps) {
   const theme = themeFor(option.style)
+  const activityCount = option.days.reduce((n, d) => n + d.activities.length, 0)
 
   return (
     <button
@@ -35,8 +38,13 @@ export default function OptionCard({ option, isSelected, onSelect }: OptionCardP
         </div>
         <ApprovalBadge status={option.status} />
       </div>
-      <p className="mt-3 text-xs text-ink/60">
-        {option.total_days} days · {option.total_activities} activities
+      <p className="mt-3 flex items-center gap-2 text-xs text-ink/60">
+        {option.days.length} days · {activityCount} activities
+        {hasDraft && (
+          <span className="inline-flex items-center gap-1 font-semibold text-navy">
+            <span className="h-2 w-2 rounded-full bg-flame" aria-hidden="true" /> Unsaved
+          </span>
+        )}
       </p>
     </button>
   )

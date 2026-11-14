@@ -199,13 +199,7 @@ export default function GroupManagement() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-navy/10 pb-6">
         <div className="space-y-1.5">
-          <Link
-            to="/company/dashboard"
-            className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-sage hover:text-navy"
-          >
-            ← Back to Dashboard
-          </Link>
-          <h1 className="font-display text-4xl font-bold text-navy">Group Management</h1>
+          <h1 className="text-4xl">Group Management</h1>
           <p className="text-sm text-ink/70">Manage travellers and organise your trip groups.</p>
           <p className="pt-1 text-xs font-medium text-navy/80">
             {[trip.title, trip.destination, dates, `Trip ID: ${trip.trip_id}`].filter(Boolean).join(' · ')}

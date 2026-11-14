@@ -39,9 +39,9 @@ export default function SelectionConfirmModal({
           </p>
 
           <div className="mt-3 flex items-center gap-3 text-xs font-semibold text-navy">
-            <span>👟 {option.walking_intensity} Walking</span>
+            <span>{option.walking_intensity} Walking</span>
             <span>•</span>
-            <span>⏳ {option.travel_pace_label}</span>
+            <span>{option.travel_pace_label}</span>
           </div>
         </div>
 

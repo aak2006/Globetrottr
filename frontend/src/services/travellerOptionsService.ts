@@ -3,7 +3,7 @@ import type {
   TravellerTripDetails,
   TravellerSelectionRecord,
 } from '../types/travellerOptions'
-import type { ItineraryStyle } from '../types/approval'
+import type { ItineraryStyle } from '../types'
 import {
   mockTravellerTrip,
   mockTravellerOptions,

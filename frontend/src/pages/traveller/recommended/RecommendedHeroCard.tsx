@@ -1,6 +1,6 @@
 import { Button, Badge } from '../../../components/ui'
 import type { ItineraryOptionDetails } from '../../../types/travellerOptions'
-import type { ItineraryStyle } from '../../../types/approval'
+import type { ItineraryStyle } from '../../../types'
 
 interface RecommendedHeroCardProps {
   option: ItineraryOptionDetails
@@ -61,7 +61,7 @@ export default function RecommendedHeroCard({
             </span>
 
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-cream backdrop-blur-sm border border-white/20">
-              <span>🎯</span> {overallScore}% Estimated Match
+              {overallScore}% Estimated Match
             </span>
 
             {isSelected && (

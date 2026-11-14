@@ -25,7 +25,7 @@ export default function Select({
       {label && (
         <label
           htmlFor={selectId}
-          className="text-sm font-medium text-brand-700"
+          className="text-sm font-medium text-navy"
         >
           {label}
         </label>
@@ -34,10 +34,10 @@ export default function Select({
       <select
         id={selectId}
         className={cn(
-          'w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900',
-          'focus:outline-none focus:ring-2 focus:ring-brand-500',
-          'disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-60',
-          error ? 'border-red-500' : 'border-gray-300',
+          'w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink',
+          'focus:outline-none focus:ring-2 focus:ring-sky',
+          'disabled:cursor-not-allowed disabled:bg-cream disabled:opacity-60',
+          error ? 'border-flame' : 'border-navy/20',
           className,
         )}
         aria-invalid={!!error}
@@ -53,7 +53,7 @@ export default function Select({
       </select>
 
       {error && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="text-sm text-flame-dark" role="alert">
           {error}
         </p>
       )}

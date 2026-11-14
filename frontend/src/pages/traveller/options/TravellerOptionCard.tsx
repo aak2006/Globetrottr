@@ -1,6 +1,6 @@
 import { Badge, Button } from '../../../components/ui'
 import type { ItineraryOptionDetails } from '../../../types/travellerOptions'
-import type { ItineraryStyle } from '../../../types/approval'
+import type { ItineraryStyle } from '../../../types'
 
 interface TravellerOptionCardProps {
   option: ItineraryOptionDetails

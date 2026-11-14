@@ -61,7 +61,7 @@ function TripRow({ summary }: { summary: TripSummary }) {
       <div className="flex shrink-0 gap-2">
         {status === 'approved' ? (
           <>
-            <Link to={`/company/trips/${trip.trip_id}/approval`} className={buttonStyles('outline', 'sm')}>
+            <Link to={`/company/trips/${trip.trip_id}/planner?stage=approve`} className={buttonStyles('outline', 'sm')}>
               View approval
             </Link>
             <Link to={`/company/trips/${trip.trip_id}/group`} className={buttonStyles('primary', 'sm')}>
@@ -69,8 +69,8 @@ function TripRow({ summary }: { summary: TripSummary }) {
             </Link>
           </>
         ) : (
-          // Draft trips also land on the review page, which will offer "Generate options" (Feature 7)
-          <Link to={`/company/trips/${trip.trip_id}/review`} className={buttonStyles('primary', 'sm')}>
+          // Draft trips open the planner on "Generate itineraries"; generated ones on "Review and edit"
+          <Link to={`/company/trips/${trip.trip_id}/planner`} className={buttonStyles('primary', 'sm')}>
             {status === 'draft' ? 'Generate options' : 'Review options'}
           </Link>
         )}

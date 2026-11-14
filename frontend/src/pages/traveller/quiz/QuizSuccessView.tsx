@@ -20,7 +20,7 @@ const STYLE_DETAILS: Record<
 > = {
   relaxed: {
     title: 'Relaxed Travel Style',
-    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200',
+    badgeClass: 'bg-mint text-sage-dark border-sage/40',
     tagline: 'Comfort-first & unhurried',
     description:
       'Your preferences favor leisurely pacing, generous breaks, serene scenic viewpoints, and plenty of free time to unwind without rushed schedules.',
@@ -28,7 +28,7 @@ const STYLE_DETAILS: Record<
   },
   balanced: {
     title: 'Balanced Travel Style',
-    badgeClass: 'bg-brand-100 text-brand-800 border-brand-200',
+    badgeClass: 'bg-sun text-navy border-sun-dark',
     tagline: 'The best of both worlds',
     description:
       'Your ideal trip blends must-see highlights and cultural exploration with comfortable resting intervals, good food, and moderate outdoor walks.',
@@ -36,7 +36,7 @@ const STYLE_DETAILS: Record<
   },
   adventure: {
     title: 'Adventure Travel Style',
-    badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
+    badgeClass: 'bg-flame/15 text-flame-dark border-flame/50',
     tagline: 'High momentum & outdoor thrills',
     description:
       'You are energized by active itineraries featuring ridge treks, off-road safaris, wildlife exploration, and making the most of every daylight hour.',
@@ -55,7 +55,7 @@ export default function QuizSuccessView({
   return (
     <div className="mx-auto max-w-2xl text-center space-y-8 py-6 animate-fadeIn">
       {/* Celebration Icon */}
-      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-mint text-4xl shadow-xs ring-8 ring-mint/40">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-xl bg-mint text-4xl shadow-xs ring-8 ring-mint/40">
         🎉
       </div>
 

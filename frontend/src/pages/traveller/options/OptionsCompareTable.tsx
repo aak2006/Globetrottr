@@ -73,7 +73,6 @@ export default function OptionsCompareTable({
             {COMPARISON_ROWS.map((row) => (
               <tr key={row.key} className="hover:bg-cream/40 transition-colors">
                 <td className="p-4 font-semibold text-navy flex items-center gap-2">
-                  <span>{row.icon}</span>
                   <span>{row.label}</span>
                 </td>
                 {options.map((opt) => {
@@ -96,7 +95,7 @@ export default function OptionsCompareTable({
             {/* Daily schedule row */}
             <tr className="hover:bg-cream/40 transition-colors">
               <td className="p-4 font-semibold text-navy flex items-center gap-2">
-                <span>📅</span>
+                
                 <span>Daily Activity Count</span>
               </td>
               {options.map((opt) => (

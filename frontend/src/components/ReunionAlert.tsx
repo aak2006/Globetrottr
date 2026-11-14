@@ -16,7 +16,7 @@ export default function ReunionAlert({ trip, label = 'Next regrouping', classNam
   return (
     <section
       role="alert"
-      className={cn('rounded-2xl bg-flame p-6 text-white shadow-lg ring-4 ring-flame/20 sm:p-8', className)}
+      className={cn('rounded-xl bg-flame p-6 text-white shadow-lg ring-4 ring-flame/20 sm:p-8', className)}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

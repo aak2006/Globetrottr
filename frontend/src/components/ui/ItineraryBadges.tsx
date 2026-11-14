@@ -37,7 +37,7 @@ export function ActivityBadge({ type }: { type: ActivityType }) {
 }
 
 const statusStyles: Record<TripStatus, string> = {
-  draft: 'bg-stone-100 text-stone-700 border-stone-200',
+  draft: 'bg-cream text-ink/80 border-navy/15',
   generated: 'bg-sky/10 text-navy border-sky/40',
   approved: 'bg-sage text-cream border-sage',
   published: 'bg-navy text-cream border-navy',

@@ -25,11 +25,11 @@ export default function TripOverviewHeader({
               {trip.trip_id}
             </span>
             <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
-              📍 {trip.destination}
+              {trip.destination}
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
+          <h1 className="text-4xl">
             Controlled Divergence
           </h1>
           <p className="mt-1 text-sm text-ink/70">

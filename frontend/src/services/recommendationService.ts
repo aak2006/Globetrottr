@@ -12,9 +12,10 @@ import {
   sampleQuizPreferences,
 } from '../mocks/recommendedItineraryMockData'
 import { mockTravellerTrip } from '../mocks/travellerOptionsMockData'
+import { fetchTripOptions } from '../mocks'
+
 
 const QUIZ_PREFERENCES_KEY = 'globetrottr_traveller_preferences'
-const APPROVAL_STORAGE_PREFIX = 'globetrottr_approval_options_'
 
 const delay = (ms: number = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -237,30 +238,30 @@ function scoreOption(
 export const recommendationService = {
   /**
    * Fetches approved options for the trip.
-   * Checks company approval storage first; falls back to mock approved options.
+   * Reads the same trip records the company AI Itinerary Planner approves (AI/ML contract layer),
+   * so approvals there show up here. Falls back to mock approved options for the demo.
    * Strictly filters for status === 'approved'.
    */
   async getApprovedOptions(tripId: string = 'TRIP001'): Promise<ItineraryOptionDetails[]> {
-    await delay(150)
     try {
-      const raw = sessionStorage.getItem(`${APPROVAL_STORAGE_PREFIX}${tripId}`)
-      if (raw) {
-        const storedOptions: ItineraryOptionDetails[] = JSON.parse(raw)
-        const approvedOnly = storedOptions.filter((o) => o.status === 'approved')
-        if (approvedOnly.length > 0) {
-          // Merge with detailed presentation fields
-          return approvedOnly.map((opt) => {
-            const defaultMatch = mockApprovedOptions.find((m) => m.option_id === opt.option_id)
-            return {
-              ...(defaultMatch || mockApprovedOptions[0]),
-              ...opt,
-              status: 'approved',
-            }
-          })
-        }
+      const approvedOnly = (await fetchTripOptions(tripId)).filter((o) => o.status === 'approved')
+      if (approvedOnly.length > 0) {
+        // Company's approved days + the presentation fields (title, highlights...) for that style
+        return approvedOnly.map((opt) => {
+          const presentation = mockApprovedOptions.find((m) => m.style === opt.style) ?? mockApprovedOptions[0]
+          return {
+            ...presentation,
+            option_id: opt.option_id,
+            trip_id: opt.trip_id,
+            style: opt.style,
+            summary: opt.summary,
+            days: opt.days,
+            status: 'approved',
+          }
+        })
       }
     } catch (e) {
-      console.warn('Could not read approved options from storage:', e)
+      console.warn('Could not read approved options:', e)
     }
 
     // Default mock approved options

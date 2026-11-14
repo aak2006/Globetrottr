@@ -1,5 +1,4 @@
 import type { ItineraryOptionDetails } from '../../../types/travellerOptions'
-import { getLocationName } from '../../../types/approval'
 
 interface RecommendedTimelineProps {
   option: ItineraryOptionDetails
@@ -94,7 +93,7 @@ export default function RecommendedTimeline({
               {/* Timeline Items */}
               <div className="relative pl-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-navy/15 space-y-4">
                 {day.activities.map((act) => {
-                  const loc = getLocationName(act.location)
+                  const loc = act.location.name
                   const categoryClass =
                     CATEGORY_COLORS[act.category.toLowerCase()] ||
                     'bg-cream text-navy border-navy/20'
@@ -116,7 +115,7 @@ export default function RecommendedTimeline({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-navy bg-cream px-2.5 py-0.5 rounded-md border border-navy/10">
-                              {act.start_time} – {act.end_time}
+                              {act.start_time ? `${act.start_time}${act.end_time ? ` – ${act.end_time}` : ''}` : 'Time TBC'}
                             </span>
                             <span className="text-xs text-ink/50">
                               ({act.duration} mins)
@@ -153,7 +152,7 @@ export default function RecommendedTimeline({
 
                         {loc && (
                           <div className="mt-2.5 flex items-center gap-1.5 text-xs text-ink/60">
-                            <span className="text-sage">📍</span>
+                            
                             <span>{loc}</span>
                           </div>
                         )}

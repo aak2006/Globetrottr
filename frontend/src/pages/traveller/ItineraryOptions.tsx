@@ -12,7 +12,7 @@ import type {
   TravellerTripDetails,
   TravellerSelectionRecord,
 } from '../../types/travellerOptions'
-import type { ItineraryStyle } from '../../types/approval'
+import type { ItineraryStyle } from '../../types'
 import { travellerOptionsService } from '../../services/travellerOptionsService'
 import TravellerOptionCard from './options/TravellerOptionCard'
 import OptionsCompareTable from './options/OptionsCompareTable'
@@ -144,7 +144,7 @@ export default function ItineraryOptions() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center space-y-4">
         <Spinner size="lg" />
-        <p className="text-sm font-medium text-slate-600">
+        <p className="text-sm font-medium text-ink/60">
           Loading itinerary options for Munnar...
         </p>
       </div>
@@ -171,16 +171,6 @@ export default function ItineraryOptions() {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">
-          Home
-        </Link>
-        <span>/</span>
-        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-        <span>/</span>
-        <span className="text-sage font-semibold">Itinerary Options</span>
-      </nav>
 
       {/* Floating Notification Banner */}
       {notification && (
@@ -202,7 +192,7 @@ export default function ItineraryOptions() {
                 {trip.trip_id}
               </span>
               <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
-                📍 {trip.destination}
+                {trip.destination}
               </span>
               {selectedRecord && (
                 <Badge variant="success" className="text-xs">
@@ -211,7 +201,7 @@ export default function ItineraryOptions() {
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
+            <h1 className="text-4xl">
               {trip.title}
             </h1>
 
@@ -223,7 +213,7 @@ export default function ItineraryOptions() {
           {/* Trip Meta Badges */}
           <div className="flex flex-wrap items-center gap-3 rounded-lg bg-cream p-4 border border-navy/10 text-xs sm:self-start">
             <div className="font-semibold text-navy">
-              📅 {trip.total_days} Days
+              {trip.total_days} Days
             </div>
             <span className="text-navy/20">|</span>
             <div className="font-semibold text-navy">
@@ -231,7 +221,7 @@ export default function ItineraryOptions() {
             </div>
             <span className="text-navy/20">|</span>
             <div className="font-semibold text-navy">
-              👥 {trip.group_size} Travellers
+              {trip.group_size} Travellers
             </div>
           </div>
         </div>
@@ -240,7 +230,6 @@ export default function ItineraryOptions() {
         {quizRecommendedStyle && (
           <div className="mt-5 flex items-center justify-between rounded-lg bg-sun/30 p-3.5 border border-sun-dark/30 text-xs text-navy">
             <div className="flex items-center gap-2">
-              <span className="text-base">✨</span>
               <span>
                 Based on your completed Preference Quiz, the{' '}
                 <strong className="capitalize underline">{quizRecommendedStyle} Itinerary</strong> is

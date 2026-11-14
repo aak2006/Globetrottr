@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Spinner, AlertBanner } from '../../components/ui'
 import type {
   ControlledDivergenceTrip,
@@ -161,10 +161,6 @@ export default function DivergenceDashboard() {
 
   return (
     <div className="space-y-8 pb-16">
-      <Link to="/company/dashboard" className="text-sm font-medium text-sage hover:text-sage-dark">
-        ← Back to dashboard
-      </Link>
-
       {/* Floating Action Banner */}
       {feedback && (
         <AlertBanner

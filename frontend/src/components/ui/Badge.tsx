@@ -9,7 +9,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const badgeStyles: Record<BadgeVariant, string> = {
-  default: 'bg-stone-100 text-stone-700 border-stone-200',
+  default: 'bg-cream text-ink/80 border-navy/15',
   success: 'bg-sage text-cream border-sage',
   warning: 'bg-sun text-navy border-sun-dark',
   danger: 'bg-flame/10 text-flame-dark border-flame/40',

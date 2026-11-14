@@ -1,4 +1,4 @@
-import type { ItineraryStyle } from '../../../types/approval'
+import type { ItineraryStyle } from '../../../types'
 
 /**
  * One colour family per itinerary style, shared by the option card and the sticky

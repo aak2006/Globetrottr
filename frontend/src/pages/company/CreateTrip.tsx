@@ -14,7 +14,7 @@ const STEPS = ['Trip details', 'Your itinerary', 'Review options']
 /** Warm cream/sun section used instead of a white card on this page. */
 function WarmSection({ step, icon, title, children }: { step: number; icon: string; title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-sun-dark/40 bg-sun/20 p-5 sm:p-6">
+    <section className="space-y-4 rounded-xl border border-sun-dark/40 bg-sun/20 p-5 sm:p-6">
       <h2 className="flex items-center gap-3 text-2xl">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sun text-base font-bold text-navy ring-1 ring-sun-dark">
           {step}
@@ -40,7 +40,7 @@ export default function CreateTrip() {
     mutationFn: createTrip,
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trip-summaries'] })
-      navigate(`/company/trips/${trip.trip_id}/review`)
+      navigate(`/company/trips/${trip.trip_id}/planner`)
     },
   })
 
@@ -83,7 +83,7 @@ export default function CreateTrip() {
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-3xl space-y-6" noValidate>
       <header>
-        <p className="text-sm font-medium text-sage">🧳 New trip</p>
+        <p className="text-sm font-medium text-sage">New trip</p>
         <h1 className="text-4xl">Create a trip</h1>
         <p className="mt-1 text-sm text-ink/70">
           Tell us a little about the trip and share your plan. We'll shape it into three options for you.
@@ -113,7 +113,7 @@ export default function CreateTrip() {
         </p>
         <FileUpload accept=".json" multiple={false} onFilesSelected={onFiles} />
         <Button variant="ghost" size="sm" onClick={() => { setActivities(SAMPLE_ACTIVITIES); setFileErrors([]) }}>
-          ✨ Or try the sample Munnar itinerary
+          Or try the sample Munnar itinerary
         </Button>
 
         {fileErrors.length > 0 && (

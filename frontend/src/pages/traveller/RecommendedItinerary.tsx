@@ -155,7 +155,7 @@ export default function RecommendedItinerary() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center space-y-4">
         <Spinner size="lg" />
-        <p className="text-sm font-medium text-slate-600">
+        <p className="text-sm font-medium text-ink/60">
           Calculating your personalised travel recommendation...
         </p>
       </div>
@@ -166,13 +166,6 @@ export default function RecommendedItinerary() {
   if (!hasApprovedOptions) {
     return (
       <div className="space-y-6">
-        <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-          <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-          <span>/</span>
-          <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-          <span>/</span>
-          <span className="text-sage font-semibold">Recommended Itinerary</span>
-        </nav>
 
         <EmptyState
           title="Itineraries Pending Company Approval"
@@ -191,13 +184,6 @@ export default function RecommendedItinerary() {
   if (!hasPreferences || !recommendation) {
     return (
       <div className="space-y-6">
-        <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-          <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-          <span>/</span>
-          <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-          <span>/</span>
-          <span className="text-sage font-semibold">Recommended Itinerary</span>
-        </nav>
 
         <div className="rounded-xl border border-navy/10 bg-white p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-cream text-3xl border border-navy/10">
@@ -239,14 +225,6 @@ export default function RecommendedItinerary() {
 
   return (
     <div className="space-y-10 pb-16">
-      {/* Top Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="hover:text-sage transition-colors">Home</Link>
-        <span>/</span>
-        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-        <span>/</span>
-        <span className="text-sage font-semibold">Recommended Itinerary</span>
-      </nav>
 
       {/* Floating Notification */}
       {notification && (
@@ -268,7 +246,7 @@ export default function RecommendedItinerary() {
                 {trip?.trip_id || tripId}
               </span>
               <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-semibold text-sage-dark border border-sage/30">
-                📍 {trip?.destination || 'Munnar'}
+                {trip?.destination || 'Munnar'}
               </span>
               {selectedRecord && (
                 <span className="rounded-md bg-mint/40 px-3 py-1 text-xs font-bold text-sage-dark border border-sage/30">
@@ -277,7 +255,7 @@ export default function RecommendedItinerary() {
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
+            <h1 className="text-4xl">
               Your Personalised Travel Plan
             </h1>
 
@@ -293,7 +271,7 @@ export default function RecommendedItinerary() {
             </div>
             <span className="text-navy/20">|</span>
             <div className="font-semibold text-navy">
-              📅 {trip?.total_days || 3} Days
+              {trip?.total_days || 3} Days
             </div>
             <span className="text-navy/20">|</span>
             <div className="font-semibold text-navy">
@@ -305,7 +283,6 @@ export default function RecommendedItinerary() {
         {/* Retake / Edit Quiz banner link */}
         <div className="mt-5 flex items-center justify-between rounded-lg bg-cream/70 p-3.5 border border-navy/10 text-xs text-ink/70">
           <div className="flex items-center gap-2">
-            <span>💡</span>
             <span>
               Recommendation calculated for your profile ({recommendation.travellerPreferences.travel_pace} pace,{' '}
               {recommendation.travellerPreferences.walking_comfort} walking).

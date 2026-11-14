@@ -46,7 +46,6 @@ export default function MatchBreakdownCard({
           <div key={cat.category} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <span>{cat.icon}</span>
                 <span className="font-bold text-navy">{cat.label}</span>
                 <span className="text-ink/30 font-normal hidden sm:inline">•</span>
                 <span className="text-ink/60 font-normal hidden sm:inline">{cat.feedback}</span>

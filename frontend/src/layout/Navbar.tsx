@@ -16,8 +16,11 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 /**
  * overlay = the page starts with a full-bleed image, so the bar floats transparent over it
  * and turns solid navy once you scroll. Everywhere else it is always solid navy.
+ * onAppMenu = app pages with the role sidebar: slim bar (logo, name, log out) and the
+ * menu button opens the sidebar drawer instead of the marketing menu.
  */
-export default function Navbar({ overlay }: { overlay: boolean }) {
+export default function Navbar({ overlay, onAppMenu }: { overlay: boolean; onAppMenu?: () => void }) {
+  const isApp = Boolean(onAppMenu)
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -49,12 +52,15 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
         solid ? 'bg-navy shadow-md' : 'bg-transparent',
       )}
     >
-      <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4">
+      <nav
+        aria-label="Main"
+        className={cn('mx-auto flex h-[72px] items-center justify-between px-4', isApp ? 'max-w-none lg:px-6' : 'max-w-6xl')}
+      >
         <Link to="/" className="text-xl font-extrabold uppercase tracking-tight text-white">
           Globetrottr
         </Link>
 
-        <div className="hidden items-center gap-8 md:flex">
+        <div className={cn('hidden items-center gap-8', !isApp && 'md:flex')}>
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
               {l.label}
@@ -63,15 +69,13 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
         </div>
 
         <div className="hidden items-center gap-4 md:flex">
-          {/* Remove the "All pages" link before the demo */}
-          <Link to="/dev" className="text-xs text-white/50 hover:text-white">
-            All pages
-          </Link>
           {user ? (
             <>
-              <Link to={home} className="text-sm font-medium text-white/80 hover:text-white">
-                {homeLabel}
-              </Link>
+              {!isApp && (
+                <Link to={home} className="text-sm font-medium text-white/80 hover:text-white">
+                  {homeLabel}
+                </Link>
+              )}
               <Link to="/profile" className="text-sm text-white/60 hover:text-white" title="Your profile">
                 {user.name}
               </Link>
@@ -93,11 +97,11 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
 
         <button
           type="button"
-          className="-mr-2 rounded-lg p-2 text-white hover:bg-white/10 md:hidden"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          onClick={() => setOpenAt(menuOpen ? null : pathname)}
+          className={cn('-mr-2 rounded-lg p-2 text-white hover:bg-white/10', isApp ? 'lg:hidden' : 'md:hidden')}
+          aria-expanded={isApp ? undefined : menuOpen}
+          aria-controls={isApp ? undefined : 'mobile-menu'}
+          aria-label={isApp ? 'Open menu' : menuOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => (isApp ? onAppMenu?.() : setOpenAt(menuOpen ? null : pathname))}
         >
           <svg
             className="h-6 w-6"
@@ -113,7 +117,7 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
         </button>
       </nav>
 
-      {menuOpen && (
+      {menuOpen && !isApp && (
         <div id="mobile-menu" className="border-t border-white/10 px-4 pb-5 pt-3 md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
@@ -126,9 +130,6 @@ export default function Navbar({ overlay }: { overlay: boolean }) {
                 {l.label}
               </NavLink>
             ))}
-            <Link to="/dev" className="rounded-lg px-2 py-3 text-sm text-white/50">
-              All pages
-            </Link>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {user ? (

@@ -71,7 +71,7 @@ export default function QuizStepView({
                 )}
                 {isError && (
                   <p className="mt-2 text-xs font-semibold text-flame-dark" role="alert">
-                    ⚠️ {errors[q.id]}
+                    {errors[q.id]}
                   </p>
                 )}
               </div>

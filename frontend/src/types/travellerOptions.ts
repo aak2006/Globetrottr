@@ -1,9 +1,7 @@
-import type {
-  GeneratedItineraryOption,
-  ItineraryStyle,
-} from './approval'
+import type { ItineraryOption, ItineraryStyle } from './index'
 
-export interface ItineraryOptionDetails extends GeneratedItineraryOption {
+/** An approved option (AI/ML output contract) plus the traveller-facing presentation fields. */
+export interface ItineraryOptionDetails extends ItineraryOption {
   title: string
   tagline: string
   walking_intensity: 'Low' | 'Moderate' | 'High'

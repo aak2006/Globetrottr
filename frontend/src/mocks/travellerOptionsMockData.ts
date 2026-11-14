@@ -2,7 +2,7 @@ import type {
   ItineraryOptionDetails,
   TravellerTripDetails,
 } from '../types/travellerOptions'
-import { MASTER_MUNNAR_ACTIVITIES } from './approvalMockData'
+import { MASTER_MUNNAR_ACTIVITIES } from './munnarActivityLibrary'
 
 export const mockTravellerTrip: TravellerTripDetails = {
   trip_id: 'TRIP001',

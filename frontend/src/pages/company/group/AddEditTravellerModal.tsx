@@ -147,7 +147,7 @@ function TravellerForm({
       </div>
 
       <div>
-        <p className="mb-1.5 text-sm font-medium text-brand-700">Traveller interests *</p>
+        <p className="mb-1.5 text-sm font-medium text-navy">Traveller interests *</p>
         <div className="flex flex-wrap gap-2">
           {AVAILABLE_INTERESTS.map((interest) => {
             const selected = interests.includes(interest)
@@ -168,7 +168,7 @@ function TravellerForm({
           })}
         </div>
         {errors.interests && (
-          <p className="mt-1 text-sm text-red-600" role="alert">
+          <p className="mt-1 text-sm text-flame-dark" role="alert">
             {errors.interests}
           </p>
         )}
@@ -211,14 +211,14 @@ function TravellerForm({
       </div>
 
       <div className="flex w-full flex-col gap-1.5">
-        <label htmlFor="group-assignment-select" className="text-sm font-medium text-brand-700">
+        <label htmlFor="group-assignment-select" className="text-sm font-medium text-navy">
           Group assignment (optional)
         </label>
         <select
           id="group-assignment-select"
           value={groupId}
           onChange={(e) => setGroupId(e.target.value as GroupId | '')}
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="w-full rounded-lg border border-navy/20 bg-white px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sky"
         >
           <option value="">Unassigned</option>
           {groups.map((group) => {

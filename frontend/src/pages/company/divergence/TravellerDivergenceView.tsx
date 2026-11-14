@@ -38,7 +38,7 @@ export default function TravellerDivergenceView({
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sun backdrop-blur-sm">
-                👤 Traveller Companion View
+                Traveller Companion View
               </span>
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-mono text-cream">
                 {trip.trip_id}
@@ -137,14 +137,14 @@ export default function TravellerDivergenceView({
               <div>
                 <span className="text-[10px] uppercase font-bold text-ink/50 block">Location</span>
                 <span className="font-semibold text-navy block mt-0.5">
-                  📍 {assignedGroup.location.name}
+                  {assignedGroup.location.name}
                 </span>
                 <span className="text-[11px] text-ink/60">{assignedGroup.location.address}</span>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-ink/50 block">Activity Timings</span>
                 <span className="font-semibold text-navy block mt-0.5">
-                  ⏰ {assignedGroup.start_time} – {assignedGroup.expected_completion_time}
+                  {assignedGroup.start_time} – {assignedGroup.expected_completion_time}
                 </span>
                 <span className="text-[11px] text-ink/60">Depart for reunion: {assignedGroup.planned_return_time}</span>
               </div>
@@ -168,7 +168,7 @@ export default function TravellerDivergenceView({
                   href={`tel:${assignedGroup.leader.phone}`}
                   className="rounded-lg bg-navy text-cream px-3 py-1.5 text-xs font-bold shadow-xs hover:bg-navy-dark transition-colors"
                 >
-                  📞 {assignedGroup.leader.phone}
+                  {assignedGroup.leader.phone}
                 </a>
               </div>
             </div>
@@ -219,7 +219,7 @@ export default function TravellerDivergenceView({
                 Next Fixed Group Activity
               </span>
               <span className="text-sm font-bold text-navy block">
-                🍽️ {trip.reunion.next_fixed_activity}
+                {trip.reunion.next_fixed_activity}
               </span>
               <p className="text-ink/60 text-xs">
                 Commences at {trip.reunion.next_activity_time} in the heritage banquet hall immediately after headcount verification.

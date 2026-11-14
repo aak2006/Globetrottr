@@ -26,8 +26,8 @@ export default function Checkbox({
         id={checkboxId}
         type="checkbox"
         className={cn(
-          'mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300',
-          'accent-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500',
+          'mt-0.5 h-4 w-4 shrink-0 rounded border-navy/20',
+          'accent-sage focus-visible:ring-2 focus-visible:ring-sky',
           'disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
@@ -35,12 +35,12 @@ export default function Checkbox({
       />
 
       <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium text-brand-700">
+        <span className="text-sm font-medium text-navy">
           {label}
         </span>
 
         {description && (
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-ink/60">
             {description}
           </span>
         )}

@@ -48,14 +48,14 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          'w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl',
+          'w-full max-w-lg rounded-xl bg-white p-6 shadow-xl',
           className,
         )}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2
             id="modal-title"
-            className="text-lg font-semibold text-brand-700"
+            className="text-lg font-semibold text-navy"
           >
             {title}
           </h2>
@@ -64,7 +64,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+            className="rounded-lg p-2 text-ink/60 hover:bg-cream hover:text-navy"
           >
             ×
           </button>

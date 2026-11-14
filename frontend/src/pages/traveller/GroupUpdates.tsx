@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { AlertBanner, Badge, Button, Spinner } from '../../components/ui'
 import { useNotificationPolling } from '../../hooks/useNotificationPolling'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
@@ -274,15 +273,6 @@ export default function GroupUpdates() {
 
   return (
     <div className="space-y-8">
-      <nav className="flex items-center gap-2 text-xs font-medium text-ink/60">
-        <Link to="/" className="transition-colors hover:text-sage">
-          Home
-        </Link>
-        <span>/</span>
-        <Link to="/traveller/dashboard" className="hover:text-sage transition-colors">Traveller</Link>
-        <span>/</span>
-        <span className="font-semibold text-sage">Group Updates &amp; Notifications</span>
-      </nav>
 
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-navy/10 pb-6">
         <div className="space-y-1.5">
@@ -300,7 +290,7 @@ export default function GroupUpdates() {
           </div>
 
           <div className="flex items-center gap-3">
-            <h1 className="font-display text-4xl font-bold text-navy">
+            <h1 className="text-4xl">
               Group Updates &amp; Notifications
             </h1>
             <div
