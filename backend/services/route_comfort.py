@@ -14,7 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from ai.comfort.service import get_detailed_comfort_report, rank_and_recommend_routes
-from services.places import get_places_config, search_places
+from services.places import PlacesProviderError, get_places_config, search_places
 from services.routing import (
     get_route_alternatives_between_points,
     get_route_between_points,
@@ -267,12 +267,90 @@ def motion_sickness_heuristic(
 
 # ---------------- Live Providers ----------------
 
-def _resolve_endpoint_location(point_input: Any) -> Dict[str, Any]:
+def _build_location_fallback_queries(text_val: str) -> List[str]:
+    """
+    Build controlled, non-destructive fallback queries when an exact place
+    string (e.g. 'Rajamalai, Munnar') returns no geocoding matches.
+    """
+    normalized = " ".join(text_val.split())
+    parts = [p.strip() for p in normalized.split(",") if p.strip()]
+    primary = parts[0] if parts else normalized
+    context_tokens = parts[1:]
+
+    # Reasonable transliteration variants (e.g. Rajamalai <-> Rajamala)
+    primary_variants = [primary]
+    lower_primary = primary.lower()
+    if lower_primary.endswith("malai"):
+        primary_variants.append(primary[:-1])  # Rajamalai -> Rajamala
+    elif lower_primary.endswith("mala"):
+        primary_variants.append(primary + "i")  # Rajamala -> Rajamalai
+
+    candidates: List[str] = []
+    seen = {normalized.lower()}
+
+    def _add(q: str):
+        clean_q = " ".join(q.split()).strip(" ,")
+        if clean_q and clean_q.lower() not in seen:
+            seen.add(clean_q.lower())
+            candidates.append(clean_q)
+
+    # 1. Try primary spelling variants with existing context (e.g. "Rajamala, Munnar")
+    for pv in primary_variants:
+        if context_tokens:
+            _add(f"{pv}, {', '.join(context_tokens)}")
+
+    # 2. If Munnar is in context, try Kerala, India context (OSM indexes Devikulam/Idukki rather than Munnar)
+    has_munnar = any("munnar" in t.lower() for t in parts)
+    if has_munnar:
+        for pv in primary_variants:
+            _add(f"{pv}, Idukki, Kerala, India")
+            _add(f"{pv}, Kerala, India")
+
+    # 3. Try regional India context, then bare primary place variants
+    if "india" not in normalized.lower():
+        for pv in primary_variants:
+            _add(f"{pv}, India")
+
+    for pv in primary_variants:
+        _add(pv)
+
+    return candidates
+
+
+def _is_geographically_plausible(
+    candidate_act: Dict[str, Any],
+    original_query: str,
+    reference_coords: Optional[Tuple[float, float]] = None,
+) -> bool:
+    loc = candidate_act.get("location") or {}
+    lat = loc.get("latitude")
+    lon = loc.get("longitude")
+    if not is_valid_coordinate(lat, lon):
+        return False
+
+    if reference_coords is not None:
+        dist_km = haversine_km(reference_coords, (float(lat), float(lon)))
+        if dist_km > 250.0:
+            return False
+
+    lower_orig = original_query.lower()
+    display_name = str(loc.get("name") or candidate_act.get("name") or "").lower()
+    if ("munnar" in lower_orig or "kerala" in lower_orig) and display_name:
+        if "kerala" not in display_name and not (8.0 <= float(lat) <= 13.0 and 74.5 <= float(lon) <= 78.0):
+            return False
+
+    return True
+
+
+def _resolve_endpoint_location(
+    point_input: Any,
+    reference_coords: Optional[Tuple[float, float]] = None,
+) -> Dict[str, Any]:
     """
     Resolve an origin/destination input which can be:
     - dict with latitude/longitude (or query)
     - 'lat,lon' string
-    - free-text place query string (resolved via Places/Nominatim)
+    - free-text place query string (resolved via Places/Nominatim with controlled fallbacks)
     """
     if isinstance(point_input, dict):
         lat = point_input.get("latitude")
@@ -312,20 +390,46 @@ def _resolve_endpoint_location(point_input: Any) -> Dict[str, Any]:
             except ValueError:
                 pass
 
-        res = search_places(query=text_val, limit=1)
-        activities = res.get("activities") or []
-        if not activities:
+        try:
+            res = search_places(query=text_val, limit=3)
+        except PlacesProviderError as error:
             raise RouteComfortError(
-                f"Could not resolve location: {text_val}",
-                status_code=404,
-            )
-        loc = activities[0]["location"]
-        return {
-            "query": text_val,
-            "name": activities[0]["name"],
-            "latitude": loc["latitude"],
-            "longitude": loc["longitude"],
-        }
+                f"Geocoding unavailable: {error.message}",
+                status_code=error.status_code,
+            ) from error
+        activities = res.get("activities") or []
+        for cand in activities:
+            if _is_geographically_plausible(cand, text_val, reference_coords):
+                loc = cand["location"]
+                return {
+                    "query": text_val,
+                    "name": cand["name"],
+                    "latitude": loc["latitude"],
+                    "longitude": loc["longitude"],
+                }
+
+        for fallback_query in _build_location_fallback_queries(text_val):
+            try:
+                fb_res = search_places(query=fallback_query, limit=3)
+            except PlacesProviderError as error:
+                raise RouteComfortError(
+                    f"Geocoding unavailable: {error.message}",
+                    status_code=error.status_code,
+                ) from error
+            for cand in fb_res.get("activities") or []:
+                if _is_geographically_plausible(cand, text_val, reference_coords):
+                    loc = cand["location"]
+                    return {
+                        "query": text_val,
+                        "name": cand["name"],
+                        "latitude": loc["latitude"],
+                        "longitude": loc["longitude"],
+                    }
+
+        raise RouteComfortError(
+            f"Could not resolve location: {text_val}",
+            status_code=404,
+        )
 
     raise RouteComfortError("Invalid location format.", status_code=400)
 
@@ -564,6 +668,193 @@ def fetch_osm_surface_tags(
 
 # ---------------- Public Entry Point ----------------
 
+def _build_upcoming_road_conditions(
+    *,
+    sharp_turns: List[Dict[str, Any]],
+    winding_sections: List[Dict[str, Any]],
+    curvature_deg_per_km: Optional[float],
+    risk_level: Optional[str],
+    total_distance_km: Optional[float],
+    total_duration_min: Optional[float],
+) -> Dict[str, Any]:
+    """
+    Build upcoming sharp-turn and winding-section predictions with cumulative
+    distance and estimated arrival time from OSRM route distance/duration.
+    Never fabricates sections when geometry or distance/duration is unavailable.
+    """
+    if (
+        total_distance_km is None
+        or total_duration_min is None
+        or total_distance_km <= 0
+        or total_duration_min <= 0
+    ):
+        return {
+            "predictions_available": False,
+            "unavailable_reason": "Route distance or estimated duration is unavailable.",
+            "sharp_turn_sections_count": 0,
+            "winding_sections_count": 0,
+            "upcoming_curve_concentration": "Unavailable",
+            "next_uncomfortable_section": None,
+            "sharp_turn_sections": [],
+            "winding_sections": [],
+            "upcoming_events": [],
+            "eta_basis_note": "OSRM distance/duration unavailable.",
+        }
+
+    def _eta_min(dist_km: float) -> float:
+        ratio = max(0.0, min(1.0, float(dist_km) / float(total_distance_km)))
+        return round(ratio * float(total_duration_min), 1)
+
+    formatted_sharp: List[Dict[str, Any]] = []
+    for idx, turn in enumerate(sharp_turns, start=1):
+        dist_km = turn.get("distance_from_start_km")
+        if dist_km is None:
+            continue
+        angle = float(turn.get("angle_degrees") or 0.0)
+        label = "Hairpin / sharp turn" if angle >= 90.0 else "Sharp turn"
+        formatted_sharp.append({
+            "id": f"sharp_{idx}",
+            "type": "sharp_turn",
+            "label": label,
+            "distance_km": round(float(dist_km), 2),
+            "estimated_arrival_minutes": _eta_min(float(dist_km)),
+            "angle_degrees": round(angle, 1),
+            "lat": turn.get("lat"),
+            "lon": turn.get("lon"),
+        })
+
+    formatted_winding: List[Dict[str, Any]] = []
+    for idx, sec in enumerate(winding_sections, start=1):
+        start_km = sec.get("start_distance_km")
+        if start_km is None:
+            continue
+        avg_curv = float(sec.get("avg_curvature_deg_per_km") or 0.0)
+        label = (
+            "High-curvature winding section"
+            if avg_curv >= 180.0
+            else "Winding road section"
+        )
+        formatted_winding.append({
+            "id": f"winding_{idx}",
+            "type": "winding_section",
+            "label": label,
+            "distance_km": round(float(start_km), 2),
+            "end_distance_km": round(float(sec.get("end_distance_km") or start_km), 2),
+            "section_length_km": round(float(sec.get("distance_km") or 0.0), 2),
+            "estimated_arrival_minutes": _eta_min(float(start_km)),
+            "turn_count": int(sec.get("turn_count") or 0),
+            "avg_curvature_deg_per_km": round(avg_curv, 1),
+            "start_lat": sec.get("start_lat"),
+            "start_lon": sec.get("start_lon"),
+            "end_lat": sec.get("end_lat"),
+            "end_lon": sec.get("end_lon"),
+        })
+
+    upcoming_events = sorted(
+        [*formatted_winding, *formatted_sharp],
+        key=lambda item: (item["distance_km"], 0 if item["type"] == "winding_section" else 1),
+    )
+
+    if risk_level in {"low", "medium", "high"}:
+        concentration = risk_level.capitalize()
+    elif curvature_deg_per_km is not None:
+        concentration = (
+            "High" if curvature_deg_per_km >= 90 else "Medium" if curvature_deg_per_km >= 30 else "Low"
+        )
+    else:
+        concentration = "Unavailable"
+
+    return {
+        "predictions_available": True,
+        "unavailable_reason": None,
+        "sharp_turn_sections_count": len(formatted_sharp),
+        "winding_sections_count": len(formatted_winding),
+        "upcoming_curve_concentration": concentration,
+        "next_uncomfortable_section": upcoming_events[0] if upcoming_events else None,
+        "sharp_turn_sections": formatted_sharp,
+        "winding_sections": formatted_winding,
+        "upcoming_events": upcoming_events,
+        "eta_basis_note": "Estimated from OSRM route distance and duration (not live traffic).",
+    }
+
+
+def analyze_remaining_route_comfort(
+    points: List[Dict[str, Any]],
+    remaining_distance_km: Optional[float] = None,
+    remaining_duration_minutes: Optional[float] = None,
+    sensitivity: str = "medium",
+) -> Dict[str, Any]:
+    """
+    Re-analyse only the remaining route geometry ahead during live journey monitoring
+    using Sidra's existing Comfort AI implementation.
+    """
+    clean_sens = (sensitivity or "medium").strip().lower()
+    if clean_sens not in {"low", "medium", "high"}:
+        raise RouteComfortError("sensitivity must be 'low', 'medium', or 'high'.", status_code=400)
+
+    valid_points: List[Dict[str, float]] = []
+    for pt in points or []:
+        lat = pt.get("lat") if isinstance(pt, dict) else None
+        lon = (pt.get("lon") if "lon" in pt else pt.get("lng")) if isinstance(pt, dict) else None
+        if is_valid_coordinate(lat, lon):
+            valid_points.append({"lat": float(lat), "lon": float(lon)})
+
+    if len(valid_points) < 3:
+        return {
+            "predictions_available": False,
+            "unavailable_reason": "Remaining route geometry has fewer than 3 points.",
+            "remaining_distance_km": round(float(remaining_distance_km or 0.0), 2),
+            "remaining_duration_minutes": round(float(remaining_duration_minutes or 0.0), 1),
+            "comfort_score": None,
+            "risk_level": None,
+            "sharp_turn_count": 0,
+            "winding_sections_count": 0,
+            "comfort_report": None,
+            "upcoming_conditions": _build_upcoming_road_conditions(
+                sharp_turns=[],
+                winding_sections=[],
+                curvature_deg_per_km=None,
+                risk_level=None,
+                total_distance_km=remaining_distance_km,
+                total_duration_min=remaining_duration_minutes,
+            ),
+        }
+
+    try:
+        bundle = get_detailed_comfort_report(valid_points, sensitivity=clean_sens)
+        report = bundle["comfort_report"]
+    except Exception as err:
+        raise RouteComfortError(
+            f"Comfort AI could not analyse remaining route: {str(err)}",
+            status_code=503,
+        ) from err
+
+    dist_km = float(remaining_distance_km) if remaining_distance_km and remaining_distance_km > 0 else float(report.get("route_distance_km") or 0.0)
+    dur_min = float(remaining_duration_minutes) if remaining_duration_minutes and remaining_duration_minutes > 0 else None
+
+    upcoming = _build_upcoming_road_conditions(
+        sharp_turns=bundle.get("sharp_turns", []),
+        winding_sections=bundle.get("winding_sections", []),
+        curvature_deg_per_km=bundle.get("curvature_degrees_per_km"),
+        risk_level=report.get("risk_level"),
+        total_distance_km=dist_km,
+        total_duration_min=dur_min,
+    )
+
+    return {
+        "predictions_available": upcoming["predictions_available"],
+        "unavailable_reason": upcoming["unavailable_reason"],
+        "remaining_distance_km": round(dist_km, 2),
+        "remaining_duration_minutes": round(dur_min, 1) if dur_min is not None else None,
+        "comfort_score": bundle.get("comfort_score"),
+        "risk_level": report.get("risk_level"),
+        "sharp_turn_count": bundle.get("sharp_turn_count", 0),
+        "winding_sections_count": bundle.get("winding_sections_count", 0),
+        "comfort_report": report,
+        "upcoming_conditions": upcoming,
+    }
+
+
 def analyze_route_comfort(
     origin: Any,
     destination: Any,
@@ -595,7 +886,10 @@ def analyze_route_comfort(
         )
 
     o = _resolve_endpoint_location(origin)
-    d = _resolve_endpoint_location(destination)
+    d = _resolve_endpoint_location(
+        destination,
+        reference_coords=(o["latitude"], o["longitude"]),
+    )
 
     resolved_elev_provider = (
         elevation_provider.strip().lower()
@@ -656,6 +950,15 @@ def analyze_route_comfort(
                 status_code=503,
             ) from err
 
+        upcoming_conditions = _build_upcoming_road_conditions(
+            sharp_turns=bundle.get("sharp_turns", []),
+            winding_sections=bundle.get("winding_sections", []),
+            curvature_deg_per_km=bundle.get("curvature_degrees_per_km"),
+            risk_level=report.get("risk_level"),
+            total_distance_km=round(item["distance_km"], 2),
+            total_duration_min=round(item["duration_min"], 1),
+        )
+
         analyzed_routes.append({
             "route_id": item["route_id"],
             "provider": item["provider"],
@@ -671,6 +974,7 @@ def analyze_route_comfort(
             "sharp_turns": bundle.get("sharp_turns", []),
             "winding_sections_count": bundle.get("winding_sections_count", 0),
             "winding_sections": bundle.get("winding_sections", []),
+            "upcoming_conditions": upcoming_conditions,
             "comfort_report": report,
             "_points": route_pts,
         })
@@ -767,6 +1071,7 @@ def analyze_route_comfort(
         "recommended_route_id": recommended_route_id,
         "recommendation_reason": ranking_result["recommendation_reason"],
         "single_route_only": ranking_result["single_route_only"],
+        "upcoming_conditions": recommended_item.get("upcoming_conditions"),
         "warnings": warnings,
         "notes": [
             "Bumpiness is never inferred from curvature or elevation.",

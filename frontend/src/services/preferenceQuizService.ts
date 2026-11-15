@@ -171,7 +171,7 @@ export const preferenceQuizService = {
     }
 
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(submission))
+      sessionStorage.setItem(`${STORAGE_KEY}_${resolvedTravellerId}`, JSON.stringify(submission))
       sessionStorage.removeItem(PENDING_COMFORT_KEY)
     } catch (e) {
       console.warn('Could not save preference submission to sessionStorage:', e)
@@ -181,11 +181,12 @@ export const preferenceQuizService = {
   },
 
   /**
-   * Retrieve previously submitted or saved preferences from the backend (falling back to session cache).
+   * Retrieve previously submitted or saved preferences from the backend.
    */
   async getSavedPreferences(): Promise<TravellerPreferenceSubmission | null> {
     const resolvedTravellerId = getActiveTravellerId()
-    const local = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+    const scopedKey = `${STORAGE_KEY}_${resolvedTravellerId}`
+    const local = readJson<TravellerPreferenceSubmission>(scopedKey)
 
     try {
       const remote = await api.get<{
@@ -215,11 +216,11 @@ export const preferenceQuizService = {
         preferences: mergedPrefs,
         recommended_style: local?.recommended_style || calculateRecommendedStyle(mergedPrefs),
       }
-      writeJson(STORAGE_KEY, submission)
+      writeJson(scopedKey, submission)
       return submission
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 404) {
-        return local
+        return null
       }
       return local
     }
@@ -229,10 +230,13 @@ export const preferenceQuizService = {
    * Clear saved preferences (for retaking the quiz).
    */
   async clearSavedPreferences(): Promise<void> {
+    const resolvedTravellerId = getActiveTravellerId()
+    const scopedKey = `${STORAGE_KEY}_${resolvedTravellerId}`
     // Retaking the quiz should not wipe comfort settings: park them until the next submit
-    const comfort = pickComfort(readJson<TravellerPreferenceSubmission>(STORAGE_KEY)?.preferences)
+    const comfort = pickComfort(readJson<TravellerPreferenceSubmission>(scopedKey)?.preferences)
     if (Object.keys(comfort).length) writeJson(PENDING_COMFORT_KEY, comfort)
     try {
+      sessionStorage.removeItem(scopedKey)
       sessionStorage.removeItem(STORAGE_KEY)
     } catch (e) {
       console.warn(e)
@@ -245,7 +249,8 @@ export const preferenceQuizService = {
    */
   async getComfortSettings(): Promise<ComfortSettings> {
     await delay(100)
-    const saved = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+    const resolvedTravellerId = getActiveTravellerId()
+    const saved = readJson<TravellerPreferenceSubmission>(`${STORAGE_KEY}_${resolvedTravellerId}`)
     const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY)
     return { ...defaultComfortSettings, ...pickComfort(pending), ...pickComfort(saved?.preferences) }
   },
@@ -256,10 +261,12 @@ export const preferenceQuizService = {
    */
   async updateComfortSettings(changes: Partial<ComfortSettings>): Promise<ComfortSettings> {
     await delay(150)
-    const saved = readJson<TravellerPreferenceSubmission>(STORAGE_KEY)
+    const resolvedTravellerId = getActiveTravellerId()
+    const scopedKey = `${STORAGE_KEY}_${resolvedTravellerId}`
+    const saved = readJson<TravellerPreferenceSubmission>(scopedKey)
     if (saved) {
       saved.preferences = { ...saved.preferences, ...changes }
-      writeJson(STORAGE_KEY, saved)
+      writeJson(scopedKey, saved)
     } else {
       const pending = readJson<Partial<ComfortSettings>>(PENDING_COMFORT_KEY) ?? {}
       writeJson(PENDING_COMFORT_KEY, { ...pending, ...changes })

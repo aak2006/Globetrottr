@@ -51,20 +51,84 @@ export function toItineraryOptionDetails(option: ItineraryOption): ItineraryOpti
   const style: ItineraryStyle =
     option.style === 'relaxed' || option.style === 'adventure' ? option.style : 'balanced'
   const meta = STYLE_META[style]
-  const allActivities = option.days.flatMap((d) => d.activities)
-  const dayCount = Math.max(1, option.days.length)
-  const avgPerDay = Math.max(1, Math.round(allActivities.length / dayCount))
+  const days = Array.isArray(option.days) ? option.days : []
+  const allActivities = days.flatMap((d) => (Array.isArray(d.activities) ? d.activities : []))
+  const perDayCounts = days.map((d) => (Array.isArray(d.activities) ? d.activities.length : 0))
+  const minPerDay = perDayCounts.length > 0 ? Math.min(...perDayCounts) : 0
+  const maxPerDay = perDayCounts.length > 0 ? Math.max(...perDayCounts) : 0
+  const dailyActivityCount =
+    minPerDay === maxPerDay
+      ? `${minPerDay} ${minPerDay === 1 ? 'activity' : 'activities'} / day`
+      : `${minPerDay}–${maxPerDay} activities / day`
 
+  const totalCount = Math.max(1, allActivities.length)
   const strenuousCount = allActivities.filter((a) => a.walking_level === 'strenuous').length
   const easyCount = allActivities.filter((a) => a.walking_level === 'easy').length
   const walkingIntensity: 'Low' | 'Moderate' | 'High' =
-    strenuousCount > allActivities.length / 3
+    strenuousCount > totalCount / 3
       ? 'High'
-      : easyCount > allActivities.length / 2
+      : easyCount > totalCount / 2
         ? 'Low'
         : 'Moderate'
 
-  const categories = new Set(allActivities.map((a) => a.category.toLowerCase()))
+  const avgDurationMinsPerDay =
+    days.length > 0
+      ? allActivities.reduce((sum, a) => sum + (typeof a.duration === 'number' ? a.duration : 60), 0) /
+        days.length
+      : 0
+
+  const freeTimeLabel =
+    allActivities.length === 0
+      ? meta.free_time_label
+      : avgDurationMinsPerDay <= 210
+        ? 'High'
+        : avgDurationMinsPerDay <= 360
+          ? 'Moderate'
+          : 'Minimal'
+
+  const travelPaceLabel =
+    allActivities.length === 0
+      ? meta.travel_pace_label
+      : avgDurationMinsPerDay <= 210 && walkingIntensity !== 'High'
+        ? 'Slow & Leisurely'
+        : avgDurationMinsPerDay >= 360 || walkingIntensity === 'High'
+          ? 'Fast & Active'
+          : 'Moderate'
+
+  const activityIntensity =
+    allActivities.length === 0
+      ? meta.activity_intensity
+      : walkingIntensity === 'High' || avgDurationMinsPerDay >= 360
+        ? 'High'
+        : walkingIntensity === 'Low' && avgDurationMinsPerDay <= 210
+          ? 'Low'
+          : 'Moderate'
+
+  const categories = new Set(allActivities.map((a) => (a.category || '').toLowerCase()))
+  const sightseeingCount = allActivities.filter((a) =>
+    ['sightseeing', 'culture'].includes((a.category || '').toLowerCase()),
+  ).length
+  const adventureCount = allActivities.filter((a) =>
+    ['adventure', 'nature', 'trekking'].includes((a.category || '').toLowerCase()),
+  ).length
+  const relaxationCount = allActivities.filter((a) =>
+    ['relaxation', 'culinary'].includes((a.category || '').toLowerCase()),
+  ).length
+
+  // Prioritize distinctive optional/non-fixed activities first for Signature Highlights,
+  // then fill up to 4 items from the remaining itinerary activities in order.
+  const distinctiveNames: string[] = []
+  for (const act of allActivities) {
+    if (!act.is_fixed && !distinctiveNames.includes(act.name)) {
+      distinctiveNames.push(act.name)
+    }
+  }
+  for (const act of allActivities) {
+    if (distinctiveNames.length >= 4) break
+    if (!distinctiveNames.includes(act.name)) {
+      distinctiveNames.push(act.name)
+    }
+  }
 
   return {
     ...option,
@@ -72,18 +136,31 @@ export function toItineraryOptionDetails(option: ItineraryOption): ItineraryOpti
     title: meta.title,
     tagline: option.summary || meta.tagline,
     walking_intensity: walkingIntensity,
-    travel_pace_label: meta.travel_pace_label,
-    free_time_label: meta.free_time_label,
-    daily_activity_count: `${avgPerDay}–${avgPerDay + 1} activities / day`,
-    highlights: allActivities.slice(0, 4).map((a) => a.name),
+    travel_pace_label: travelPaceLabel,
+    free_time_label: freeTimeLabel,
+    daily_activity_count: dailyActivityCount,
+    highlights: distinctiveNames.slice(0, 4),
     comparison_metrics: {
-      travel_pace: meta.travel_pace_label,
-      activity_intensity: meta.activity_intensity,
+      travel_pace: travelPaceLabel,
+      activity_intensity: activityIntensity,
       walking_level: walkingIntensity,
-      free_time: meta.free_time_label,
-      sightseeing: categories.has('sightseeing') || categories.has('culture') ? 'High' : 'Moderate',
-      adventure: categories.has('adventure') || categories.has('trekking') ? 'High' : 'Low',
-      relaxation: meta.relaxation,
+      free_time: freeTimeLabel,
+      sightseeing:
+        sightseeingCount >= 2 || categories.has('sightseeing') || categories.has('culture')
+          ? 'High'
+          : 'Moderate',
+      adventure:
+        adventureCount >= 2 || categories.has('adventure') || categories.has('trekking')
+          ? 'High'
+          : adventureCount === 1 || categories.has('nature')
+            ? 'Moderate'
+            : 'Low',
+      relaxation:
+        relaxationCount >= 2 || freeTimeLabel === 'High'
+          ? 'High'
+          : freeTimeLabel === 'Moderate'
+            ? 'Moderate'
+            : 'Low',
     },
   }
 }

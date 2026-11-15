@@ -15,7 +15,7 @@ const OVERLAY = ['/']
 
 /** Which role's sidebar a page gets, or null for pages without one (marketing, login). */
 function sidebarRole(pathname: string, userRole: Role | undefined): Role | null {
-  if (pathname.startsWith('/company')) return 'company'
+  if (pathname.startsWith('/company')) return userRole === 'company' ? 'company' : null
   if (pathname.startsWith('/traveller')) return 'traveller'
   if (pathname === '/profile') return userRole ?? null
   return null

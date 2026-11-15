@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     DateTime,
     Boolean,
+    Float,
     UniqueConstraint,
     JSON
 )
@@ -232,3 +233,82 @@ class NotificationRecipientRecord(Base):
     read_at = Column(DateTime(timezone=True), nullable=True)
 
     notification = relationship("NotificationRecord", back_populates="recipients")
+
+
+class DivergenceSubgroupRecord(Base):
+    __tablename__ = "divergence_subgroups"
+
+    subgroup_id = Column(String, primary_key=True, index=True)
+    trip_id = Column(
+        String,
+        ForeignKey("trips.trip_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name = Column(String, nullable=False)
+    category = Column(String, nullable=True)
+
+    leader_name = Column(String, nullable=True)
+    leader_role = Column(String, nullable=True)
+    leader_phone = Column(String, nullable=True)
+
+    activity_name = Column(String, nullable=True)
+    activity_description = Column(String, nullable=True)
+    activity_intensity = Column(String, nullable=True)
+
+    location_name = Column(String, nullable=True)
+    location_address = Column(String, nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+
+    start_time = Column(String, nullable=True)
+    expected_completion_time = Column(String, nullable=True)
+    planned_return_time = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="Diverged", server_default="Diverged")
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    assignments = relationship(
+        "DivergenceAssignmentRecord",
+        back_populates="subgroup",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class DivergenceAssignmentRecord(Base):
+    __tablename__ = "divergence_assignments"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "trip_id",
+            "traveller_id",
+            name="unique_divergence_trip_traveller",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    trip_id = Column(
+        String,
+        ForeignKey("trips.trip_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    traveller_id = Column(
+        String,
+        ForeignKey("traveller_preferences.traveller_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subgroup_id = Column(
+        String,
+        ForeignKey("divergence_subgroups.subgroup_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    subgroup = relationship("DivergenceSubgroupRecord", back_populates="assignments")

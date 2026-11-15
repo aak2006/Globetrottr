@@ -37,16 +37,39 @@ export default function DivergenceMap({
   selectedSubgroupId,
   onSelectSubgroup,
 }: DivergenceMapProps) {
-  const center: [number, number] = [10.0889, 77.062] // Central Munnar
+  const startCoords: [number, number] | null =
+    trip.starting_point?.lat != null && trip.starting_point?.lng != null
+      ? [trip.starting_point.lat, trip.starting_point.lng]
+      : null
+  const reunionCoords: [number, number] | null =
+    trip.reunion?.lat != null && trip.reunion?.lng != null
+      ? [trip.reunion.lat, trip.reunion.lng]
+      : null
 
-  const startCoords: [number, number] = [
-    trip.starting_point.lat,
-    trip.starting_point.lng,
-  ]
-  const reunionCoords: [number, number] = [
-    trip.reunion.lat,
-    trip.reunion.lng,
-  ]
+  const subgroupMarkers = subgroups.filter(
+    (g) => typeof g.location.lat === 'number' && typeof g.location.lng === 'number',
+  )
+
+  const center: [number, number] | null =
+    startCoords ??
+    reunionCoords ??
+    (subgroupMarkers[0]
+      ? [subgroupMarkers[0].location.lat as number, subgroupMarkers[0].location.lng as number]
+      : null)
+
+  if (!center) {
+    return (
+      <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-2 border-b border-navy/10 pb-3 mb-3">
+          <span className="text-xl">🗺️</span>
+          <h3 className="text-lg font-bold text-navy">Map</h3>
+        </div>
+        <p className="text-sm text-ink/70">
+          No map coordinates have been configured for this trip&apos;s subgroups or reunion point yet.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm overflow-hidden">
@@ -81,56 +104,65 @@ export default function DivergenceMap({
           />
 
           {/* Starting Point Marker */}
-          <Marker
-            position={startCoords}
-            icon={createHtmlIcon('🏁', '#124076', 'Start')}
-          >
-            <Popup>
-              <div className="p-1 text-xs">
-                <h4 className="font-bold text-navy">{trip.starting_point.name}</h4>
-                <p className="text-ink/60">{trip.starting_point.address}</p>
-              </div>
-            </Popup>
-          </Marker>
+          {startCoords && trip.starting_point && (
+            <Marker
+              position={startCoords}
+              icon={createHtmlIcon('🏁', '#124076', 'Start')}
+            >
+              <Popup>
+                <div className="p-1 text-xs">
+                  <h4 className="font-bold text-navy">{trip.starting_point.name}</h4>
+                  <p className="text-ink/60">{trip.starting_point.address}</p>
+                </div>
+              </Popup>
+            </Marker>
+          )}
 
           {/* Reunion Hub Marker */}
-          <Marker
-            position={reunionCoords}
-            icon={createHtmlIcon('📍', '#FF4B0B', 'Reunion')}
-          >
-            <Popup>
-              <div className="p-1 text-xs">
-                <h4 className="font-bold text-navy">{trip.reunion.reunion_point}</h4>
-                <p className="text-ink/60">{trip.reunion.address}</p>
-                <p className="mt-1 font-bold text-flame-dark">
-                  Deadline: {trip.reunion.scheduled_time}
-                </p>
-              </div>
-            </Popup>
-          </Marker>
+          {reunionCoords && trip.reunion && (
+            <Marker
+              position={reunionCoords}
+              icon={createHtmlIcon('📍', '#FF4B0B', 'Reunion')}
+            >
+              <Popup>
+                <div className="p-1 text-xs">
+                  <h4 className="font-bold text-navy">
+                    {trip.reunion.meeting_point ?? trip.reunion.reunion_point ?? 'Reunion'}
+                  </h4>
+                  {trip.reunion.address && <p className="text-ink/60">{trip.reunion.address}</p>}
+                  <p className="mt-1 font-bold text-flame-dark">
+                    Deadline: {trip.reunion.scheduled_time_display || trip.reunion.scheduled_time}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          )}
 
           {/* Subgroups Activity Markers & Route Lines */}
-          {subgroups.map((group) => {
+          {subgroupMarkers.map((group) => {
             const groupCoords: [number, number] = [
-              group.location.lat,
-              group.location.lng,
+              group.location.lat as number,
+              group.location.lng as number,
             ]
             const isSelected = selectedSubgroupId === group.subgroup_id
+            const linePositions = [startCoords, groupCoords, reunionCoords].filter(
+              (p): p is [number, number] => p !== null,
+            )
 
             return (
               <div key={group.subgroup_id}>
-                {/* Route Polyline (Start -> Activity -> Reunion) */}
-                <Polyline
-                  positions={[startCoords, groupCoords, reunionCoords]}
-                  pathOptions={{
-                    color: group.color,
-                    weight: isSelected ? 4 : 2,
-                    dashArray: '6, 6',
-                    opacity: isSelected ? 0.9 : 0.6,
-                  }}
-                />
+                {linePositions.length >= 2 && (
+                  <Polyline
+                    positions={linePositions}
+                    pathOptions={{
+                      color: group.color,
+                      weight: isSelected ? 4 : 2,
+                      dashArray: '6, 6',
+                      opacity: isSelected ? 0.9 : 0.6,
+                    }}
+                  />
+                )}
 
-                {/* Activity Location Marker */}
                 <Marker
                   position={groupCoords}
                   icon={createHtmlIcon(group.icon, group.color, group.name)}
@@ -152,7 +184,7 @@ export default function DivergenceMap({
                       <p className="font-semibold text-navy mt-1">{group.activity.name}</p>
                       <p className="text-ink/60">{group.location.name}</p>
                       <p className="mt-1 text-ink/70">
-                        {group.leader.name} · {group.leader.phone}
+                        {group.leader.name} {group.leader.phone ? `· ${group.leader.phone}` : ''}
                       </p>
                     </div>
                   </Popup>
@@ -166,12 +198,17 @@ export default function DivergenceMap({
       {/* Map Legend */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink/70">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-navy" /> Start
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-flame" /> Reunion ({trip.reunion.scheduled_time})
-          </span>
+          {startCoords && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-full bg-navy" /> Start
+            </span>
+          )}
+          {trip.reunion && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-full bg-flame" /> Reunion (
+              {trip.reunion.scheduled_time_display || trip.reunion.scheduled_time})
+            </span>
+          )}
           {subgroups.map((g) => (
             <button
               key={g.subgroup_id}

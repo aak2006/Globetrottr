@@ -124,7 +124,16 @@ export default function About() {
           <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-4">
             {team.map((m) => (
               <div key={m.id}>
-                <ImageSlot label={m.name} src={images.team[m.id]} className="relative aspect-square rounded-2xl" />
+                <ImageSlot
+                  label={m.name}
+                  src={images.team[m.id]}
+                  className="relative aspect-square rounded-2xl"
+                  imgClassName={
+                    m.id === 'sharanya'
+                      ? 'object-[43%_60%] scale-[1.8] origin-[43%_56%]'
+                      : 'object-[center_20%]'
+                  }
+                />
                 <h3 className="mt-3 text-lg font-bold text-navy">{m.name}</h3>
                 <p className="text-sm text-ink/70">{m.role}</p>
               </div>

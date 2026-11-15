@@ -103,9 +103,9 @@ export default function RecommendedHeroCard({
 
           <Button
             size="md"
-            variant="outline"
+            variant="ghost"
             onClick={onScrollToSchedule}
-            className="border-white/30 text-cream hover:bg-white/10 text-xs font-semibold py-2.5"
+            className="border border-white/40 bg-white/15 text-white hover:bg-white/25 text-xs font-semibold py-2.5"
           >
             View Day-by-Day Schedule ↓
           </Button>

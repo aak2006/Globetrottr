@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -14,9 +15,25 @@ load_dotenv(PROJECT_ROOT / "backend" / ".env")
 
 GOOGLE_TEXT_SEARCH_URL = "https://maps.googleapis.com/maps/api/place/textsearch/json"
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 
 # Simple in-memory TTL cache: key -> (expires_at, results)
 _PLACES_CACHE: Dict[Tuple[str, str, int], Tuple[float, List[Dict[str, Any]]]] = {}
+_REVERSE_CACHE: Dict[Tuple[float, float], Tuple[float, Dict[str, Any]]] = {}
+_NOMINATIM_RATE_LOCK = threading.Lock()
+_LAST_NOMINATIM_REQUEST_TS = 0.0
+_NOMINATIM_MIN_INTERVAL_SECONDS = 1.05
+
+
+def _respect_nominatim_rate_limit() -> None:
+    """Respect Nominatim's 1 request/second usage policy across threads."""
+    global _LAST_NOMINATIM_REQUEST_TS
+    with _NOMINATIM_RATE_LOCK:
+        now = time.monotonic()
+        elapsed = now - _LAST_NOMINATIM_REQUEST_TS
+        if _LAST_NOMINATIM_REQUEST_TS > 0.0 and elapsed < _NOMINATIM_MIN_INTERVAL_SECONDS:
+            time.sleep(_NOMINATIM_MIN_INTERVAL_SECONDS - elapsed)
+        _LAST_NOMINATIM_REQUEST_TS = time.monotonic()
 
 
 class PlacesProviderError(Exception):
@@ -43,9 +60,9 @@ def get_places_config() -> Dict[str, Any]:
     if provider_pref not in {"auto", "google", "osm"}:
         provider_pref = "auto"
 
-    contact_email = os.getenv("OSM_CONTACT_EMAIL", "globetrottr.app@gmail.com").strip()
+    contact_email = os.getenv("OSM_CONTACT_EMAIL", "globetrottrofficial@gmail.com").strip()
     if not contact_email or "example.com" in contact_email:
-        contact_email = "globetrottr.app@gmail.com"
+        contact_email = "globetrottrofficial@gmail.com"
 
     try:
         timeout = float(os.getenv("PLACES_TIMEOUT_SECONDS", "15.0"))
@@ -307,9 +324,16 @@ def _search_osm_places(query: str, limit: int, config: Dict[str, Any]) -> List[D
     }
     headers = {"User-Agent": config["user_agent"]}
     try:
+        _respect_nominatim_rate_limit()
         resp = httpx.get(NOMINATIM_SEARCH_URL, params=params, headers=headers, timeout=config["timeout"])
         resp.raise_for_status()
         payload = resp.json()
+    except (httpx.ConnectError, httpx.TimeoutException) as error:
+        raise PlacesProviderError(
+            f"OpenStreetMap Nominatim DNS/network request failed: {str(error)}",
+            status_code=503,
+            provider="openstreetmap",
+        ) from error
     except Exception as error:
         raise PlacesProviderError(
             f"OpenStreetMap Nominatim request failed: {str(error)}",
@@ -422,5 +446,100 @@ def enrich_activity_with_place(
     return enriched
 
 
+def reverse_geocode_coordinates(
+    latitude: float,
+    longitude: float,
+    use_cache: bool = True,
+) -> Dict[str, Any]:
+    """
+    Resolve GPS latitude/longitude into a readable location name using OpenStreetMap Nominatim.
+    """
+    if (
+        isinstance(latitude, bool)
+        or isinstance(longitude, bool)
+        or not isinstance(latitude, (int, float))
+        or not isinstance(longitude, (int, float))
+        or not (-90.0 <= float(latitude) <= 90.0)
+        or not (-180.0 <= float(longitude) <= 180.0)
+    ):
+        raise ValueError("Invalid latitude or longitude for reverse geocoding.")
+
+    lat_f = float(latitude)
+    lon_f = float(longitude)
+    cache_key = (round(lat_f, 4), round(lon_f, 4))
+    config = get_places_config()
+    now = time.time()
+
+    if use_cache and cache_key in _REVERSE_CACHE:
+        expires_at, cached_val = _REVERSE_CACHE[cache_key]
+        if now < expires_at:
+            return {**copy.deepcopy(cached_val), "cached": True}
+
+    params = {
+        "lat": lat_f,
+        "lon": lon_f,
+        "format": "jsonv2",
+        "addressdetails": 1,
+        "zoom": 14,
+    }
+    headers = {"User-Agent": config["user_agent"]}
+    try:
+        _respect_nominatim_rate_limit()
+        resp = httpx.get(NOMINATIM_REVERSE_URL, params=params, headers=headers, timeout=config["timeout"])
+        resp.raise_for_status()
+        payload = resp.json()
+    except (httpx.ConnectError, httpx.TimeoutException) as error:
+        raise PlacesProviderError(
+            f"OpenStreetMap Nominatim reverse geocoding DNS/network failed: {str(error)}",
+            status_code=503,
+            provider="openstreetmap",
+        ) from error
+    except Exception as error:
+        raise PlacesProviderError(
+            f"OpenStreetMap Nominatim reverse geocoding failed: {str(error)}",
+            status_code=502,
+            provider="openstreetmap",
+        ) from error
+
+    if not isinstance(payload, dict) or payload.get("error"):
+        raise PlacesProviderError(
+            payload.get("error", "Could not reverse geocode coordinates.")
+            if isinstance(payload, dict)
+            else "Could not reverse geocode coordinates.",
+            status_code=404,
+            provider="openstreetmap",
+        )
+
+    addr = payload.get("address") or {}
+    primary = (
+        payload.get("name")
+        or addr.get("tourism")
+        or addr.get("amenity")
+        or addr.get("village")
+        or addr.get("town")
+        or addr.get("suburb")
+        or addr.get("city")
+        or addr.get("county")
+    )
+    region = addr.get("state_district") or addr.get("state") or addr.get("country")
+    if primary and region and primary.lower() != region.lower():
+        readable_name = f"{primary}, {region}"
+    else:
+        readable_name = primary or payload.get("display_name") or f"{lat_f:.4f}, {lon_f:.4f}"
+
+    result = {
+        "latitude": lat_f,
+        "longitude": lon_f,
+        "name": readable_name,
+        "display_name": payload.get("display_name") or readable_name,
+        "provider": "openstreetmap",
+        "cached": False,
+    }
+    if use_cache:
+        _REVERSE_CACHE[cache_key] = (now + config["cache_ttl"], copy.deepcopy(result))
+    return result
+
+
 def clear_places_cache() -> None:
     _PLACES_CACHE.clear()
+    _REVERSE_CACHE.clear()

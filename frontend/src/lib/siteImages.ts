@@ -12,5 +12,14 @@ export const siteImages = {
   band: '../src/assets/sunset.jpg',
   statement: '../src/assets/final.jpg',
   features: { ai: '../src/assets/itinerary.jpg', approval: '../src/assets/company.jpg', match: '../src/assets/community.jpg', motion: './src/assets/sick.jpg', offline: './src/assets/offline.jpg', divergence: './src/assets/divergence.jpg' } as Record<string, string>,
-  team: { harshita: '', mokshitha: '', aakanksha: '', akshitha: '' } as Record<string, string>,
+  team: {
+    harshita: '/images/team/harshita.jpg',
+    mokshitha: '/images/team/mokshitha.jpg',
+    aakanksha: '/images/team/aakanksha.jpeg',
+    akshitha: '/images/team/akshitha.jpg',
+    sidra: '/images/team/sidra.jpg',
+    sharanya: '/images/team/sharanya.jpg',
+    hasini: '/images/team/hasini.jpg',
+    sahithi: '/images/team/sahithi.jpg',
+  } as Record<string, string>,
 }

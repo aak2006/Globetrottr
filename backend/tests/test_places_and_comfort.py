@@ -397,3 +397,203 @@ def test_osrm_base_url_env_precedence(monkeypatch):
 
     monkeypatch.setenv("OSRM_BASE_URL", "http://localhost:5000/")
     assert get_osrm_config()["base_url"] == "http://localhost:5000"
+
+
+def test_resolve_endpoint_location_rajamalai_fallback(monkeypatch):
+    from services.route_comfort import _resolve_endpoint_location
+
+    seen_queries = []
+
+    def fake_search_places(query: str, limit: int = 5):
+        seen_queries.append(query)
+        if "Rajamala," in query or query == "Rajamala":
+            return {
+                "activities": [
+                    {
+                        "name": "Rajamala Estate, Devikulam, Idukki, Kerala, India",
+                        "location": {
+                            "latitude": 10.1514605,
+                            "longitude": 77.0256257,
+                            "address": "Rajamala Estate, Devikulam, Idukki, Kerala, India",
+                        },
+                    }
+                ]
+            }
+        return {"activities": []}
+
+    monkeypatch.setattr("services.route_comfort.search_places", fake_search_places)
+
+    resolved_a = _resolve_endpoint_location(
+        "Rajamalai, Munnar",
+        reference_coords=(10.0869959, 77.0600915),
+    )
+    assert resolved_a["latitude"] == 10.1514605
+    assert resolved_a["longitude"] == 77.0256257
+    assert "Rajamala" in resolved_a["name"]
+    assert any("Rajamala" in q for q in seen_queries)
+
+    resolved_b = _resolve_endpoint_location(
+        "Rajamala, Munnar",
+        reference_coords=(10.0869959, 77.0600915),
+    )
+    assert resolved_b["latitude"] == 10.1514605
+    assert resolved_b["longitude"] == 77.0256257
+
+
+def test_resolve_endpoint_location_rejects_implausible_fallback(monkeypatch):
+    import pytest
+    from services.route_comfort import RouteComfortError, _resolve_endpoint_location
+
+    def fake_search_places(query: str, limit: int = 5):
+        if query == "Rajamalai, Munnar":
+            return {"activities": []}
+        return {
+            "activities": [
+                {
+                    "name": "Unrelated Faraway Place, Europe",
+                    "location": {
+                        "latitude": 48.8566,
+                        "longitude": 2.3522,
+                        "address": "Paris, France",
+                    },
+                }
+            ]
+        }
+
+    monkeypatch.setattr("services.route_comfort.search_places", fake_search_places)
+
+    with pytest.raises(RouteComfortError) as exc_info:
+        _resolve_endpoint_location(
+            "Rajamalai, Munnar",
+            reference_coords=(10.0869959, 77.0600915),
+        )
+    assert exc_info.value.status_code == 404
+    assert "Rajamalai, Munnar" in exc_info.value.message
+
+
+def test_reverse_geocode_endpoint_and_errors(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+    from services.places import PlacesProviderError, clear_places_cache
+
+    clear_places_cache()
+    client = TestClient(app)
+
+    class _FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "name": "Munnar",
+                "display_name": "Munnar, Devikulam, Idukki, Kerala, India",
+                "address": {"town": "Munnar", "state_district": "Idukki", "state": "Kerala"},
+            }
+
+    monkeypatch.setattr("services.places.httpx.get", lambda *a, **kw: _FakeResp())
+    resp = client.get("/places/reverse", params={"lat": 10.087, "lon": 77.060})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["name"] == "Munnar, Idukki"
+    assert body["latitude"] == 10.087
+    assert body["longitude"] == 77.060
+
+    # Invalid coordinates rejected
+    bad_resp = client.get("/places/reverse", params={"lat": 120.0, "lon": 77.0})
+    assert bad_resp.status_code == 422
+
+    # Upstream failure returns 502
+    clear_places_cache()
+    def _fail_get(*a, **kw):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr("services.places.httpx.get", _fail_get)
+    err_resp = client.get("/places/reverse", params={"lat": 10.087, "lon": 77.060})
+    assert err_resp.status_code == 502
+
+
+def test_upcoming_conditions_and_remaining_route_analysis():
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+
+    # Winding zig-zag points with sharp turns
+    winding_points = [
+        {"lat": 10.000, "lon": 77.000},
+        {"lat": 10.005, "lon": 77.005},
+        {"lat": 10.000, "lon": 77.010},
+        {"lat": 10.005, "lon": 77.015},
+        {"lat": 10.000, "lon": 77.020},
+        {"lat": 10.005, "lon": 77.025},
+    ]
+
+    resp = client.post(
+        "/routing/comfort/remaining",
+        json={
+            "points": winding_points,
+            "remaining_distance_km": 4.0,
+            "remaining_duration_minutes": 12.0,
+            "sensitivity": "high",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["predictions_available"] is True
+    assert data["comfort_report"] is not None
+    for key in [
+        "risk_level",
+        "risk_score",
+        "route_distance_km",
+        "curvature_summary",
+        "traveller_sensitivity",
+        "comfort_suggestions",
+        "analysis_source",
+    ]:
+        assert key in data["comfort_report"]
+
+    upcoming = data["upcoming_conditions"]
+    assert upcoming["predictions_available"] is True
+    assert upcoming["sharp_turn_sections_count"] > 0
+    assert upcoming["next_uncomfortable_section"] is not None
+    assert upcoming["next_uncomfortable_section"]["estimated_arrival_minutes"] >= 0
+    assert upcoming["upcoming_curve_concentration"] in {"Low", "Medium", "High"}
+
+    # Straight line: no sharp turns or winding sections fabricated
+    straight_points = [
+        {"lat": 10.000, "lon": 77.000},
+        {"lat": 10.010, "lon": 77.000},
+        {"lat": 10.020, "lon": 77.000},
+        {"lat": 10.030, "lon": 77.000},
+    ]
+    straight_resp = client.post(
+        "/routing/comfort/remaining",
+        json={
+            "points": straight_points,
+            "remaining_distance_km": 3.3,
+            "remaining_duration_minutes": 6.0,
+            "sensitivity": "medium",
+        },
+    )
+    assert straight_resp.status_code == 200
+    straight_data = straight_resp.json()
+    assert straight_data["upcoming_conditions"]["sharp_turn_sections_count"] == 0
+    assert straight_data["upcoming_conditions"]["winding_sections_count"] == 0
+    assert straight_data["upcoming_conditions"]["next_uncomfortable_section"] is None
+
+    # Insufficient geometry (< 3 points): reports unavailable instead of fabricating
+    short_resp = client.post(
+        "/routing/comfort/remaining",
+        json={
+            "points": [{"lat": 10.0, "lon": 77.0}, {"lat": 10.001, "lon": 77.001}],
+            "remaining_distance_km": 0.15,
+            "remaining_duration_minutes": 0.5,
+            "sensitivity": "medium",
+        },
+    )
+    assert short_resp.status_code == 200
+    short_data = short_resp.json()
+    assert short_data["predictions_available"] is False
+    assert short_data["comfort_report"] is None
+
+

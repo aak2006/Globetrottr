@@ -2,7 +2,7 @@
 export type WalkingLevel = 'easy' | 'moderate' | 'strenuous'
 
 export interface Location {
-  name: string
+  name: string | null
   latitude: number | null // nullable: never assume coordinates exist, never invent them
   longitude: number | null
 }
@@ -11,8 +11,8 @@ export interface Activity {
   activity_id: string
   name: string
   description: string
-  location: Location
-  duration: number // minutes
+  location: Location | null
+  duration: number | null // minutes, null if not specified
   category: string // allowed values not confirmed yet, so a plain string
   interest_tags?: string[]
   is_fixed: boolean
@@ -70,12 +70,15 @@ export interface MasterActivity {
   activity_id: string
   name: string
   description?: string
-  location: { name: string; latitude?: number | null; longitude?: number | null }
-  duration_minutes: number
+  location?: { name?: string | null; latitude?: number | null; longitude?: number | null } | null
+  duration_minutes: number | null
   category?: string
   interest_tags?: string[]
   intensity?: 'low' | 'medium' | 'high'
   is_fixed?: boolean // missing = false
+  day_number?: number | null
+  start_time?: string | null
+  end_time?: string | null
 }
 
 export interface NewTripInput {
@@ -84,5 +87,10 @@ export interface NewTripInput {
   duration_days: number
   start_date?: string
   group_size?: number
+  overview?: string
+  notes?: string[]
+  preferences?: string[]
+  accommodation?: string[]
+  transport?: string[]
   activities: MasterActivity[]
 }

@@ -4,6 +4,31 @@ export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '') ||
   DEFAULT_API_BASE_URL
 
+export function getCurrentUserRole(): string {
+  try {
+    const raw = localStorage.getItem('globetrottr_user')
+    if (!raw) return 'anonymous'
+    const parsed = JSON.parse(raw) as { role?: string }
+    return parsed?.role || 'anonymous'
+  } catch {
+    return 'anonymous'
+  }
+}
+
+export function getCurrentTravellerHeader(): string | null {
+  try {
+    const raw = localStorage.getItem('globetrottr_user')
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { email?: string; role?: string }
+    if (parsed?.email && parsed.role !== 'company') {
+      return `TRV_${parsed.email.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_')}`
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 export class ApiClientError extends Error {
   status: number
   detail: unknown
@@ -72,10 +97,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   try {
+    const travellerHeader = getCurrentTravellerHeader()
     const res = await fetch(url, {
       method,
       headers: {
         Accept: 'application/json',
+        'X-User-Role': getCurrentUserRole(),
+        ...(travellerHeader ? { 'X-Traveller-Id': travellerHeader } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,

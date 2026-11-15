@@ -30,10 +30,10 @@ def get_groq_client():
 
     load_dotenv(BASE_DIR.parent / ".env")
 
-    api_key = os.getenv("GROQ_API_KEY")
+    api_key = (os.getenv("GROQ_API_KEY") or "").strip()
 
-    if not api_key:
-        raise ValueError("Groq API key not found. Check your .env file.")
+    if not api_key or api_key.startswith("your_") or "placeholder" in api_key.lower():
+        raise ValueError("Groq API key not found or still set to a placeholder. Set a valid GROQ_API_KEY in .env.")
 
     return Groq(api_key=api_key)
 
@@ -128,6 +128,12 @@ def validate_activity_rules(generated_data, master_itinerary):
         raise ValueError("Generated root trip_id does not match master trip_id.")
 
     master_activities = {}
+    candidate_lookup = {
+        c.get("activity_id"): c
+        for c in (master_itinerary.get("candidate_additions") or [])
+        if isinstance(c, dict) and c.get("activity_id")
+    }
+    preserve_all = bool((master_itinerary.get("rules") or {}).get("preserve_all_master_activities"))
     fixed_activities = []
     mandatory_activities = []
 
@@ -149,7 +155,7 @@ def validate_activity_rules(generated_data, master_itinerary):
 
             if activity.get("is_fixed") is True:
                 fixed_activities.append((day_number, activity))
-            elif activity.get("is_optional") is False:
+            elif preserve_all or activity.get("is_optional") is False:
                 mandatory_activities.append((day_number, activity))
 
     options = generated_data.get("options", [])
@@ -193,7 +199,7 @@ def validate_activity_rules(generated_data, master_itinerary):
 
                 activity_id = activity.get("activity_id")
 
-                if activity_id not in master_activities:
+                if activity_id not in master_activities and activity_id not in candidate_lookup:
                     raise ValueError(f"Unknown activity generated: {activity_id}")
 
                 if activity_id in seen_activity_ids:
@@ -202,27 +208,33 @@ def validate_activity_rules(generated_data, master_itinerary):
                     )
                 seen_activity_ids.add(activity_id)
 
-                original_day = master_activities[activity_id]["day_number"]
+                if activity_id in master_activities:
+                    original_day = master_activities[activity_id]["day_number"]
 
-                if day_number != original_day:
-                    raise ValueError(
-                        f"Activity {activity_id} was moved from its original day."
-                    )
+                    if day_number != original_day:
+                        raise ValueError(
+                            f"Activity {activity_id} was moved from its original day."
+                        )
 
                 start_str = activity.get("start_time")
                 end_str = activity.get("end_time")
-                if (start_str is None) != (end_str is None):
-                    raise ValueError(
-                        f"Both start_time and end_time must be provided or both null for {activity_id}."
-                    )
-                if start_str is not None and end_str is not None:
+                start_dt = None
+                end_dt = None
+                if start_str is not None:
                     try:
                         start_dt = datetime.strptime(start_str, "%H:%M")
+                    except ValueError as err:
+                        raise ValueError(
+                            f"Invalid HH:MM start_time format for activity {activity_id}."
+                        ) from err
+                if end_str is not None:
+                    try:
                         end_dt = datetime.strptime(end_str, "%H:%M")
                     except ValueError as err:
                         raise ValueError(
-                            f"Invalid HH:MM time format for activity {activity_id}."
+                            f"Invalid HH:MM end_time format for activity {activity_id}."
                         ) from err
+                if start_dt is not None and end_dt is not None:
                     if end_dt <= start_dt:
                         raise ValueError(
                             f"End time must be after start time for activity {activity_id}."
@@ -362,6 +374,158 @@ def validate_activity_rules(generated_data, master_itinerary):
                 )
 
 
+def _parse_hhmm_mins(val):
+    if not val or not isinstance(val, str):
+        return None
+    parts = val.strip().split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        h, m = int(parts[0]), int(parts[1])
+        if 0 <= h <= 23 and 0 <= m <= 59:
+            return h * 60 + m
+    except ValueError:
+        return None
+    return None
+
+
+def _fmt_hhmm_mins(mins):
+    return f"{mins // 60:02d}:{mins % 60:02d}"
+
+
+def _find_open_slot(day_activities, duration_mins):
+    intervals = []
+    for a in day_activities:
+        s = _parse_hhmm_mins(a.get("start_time"))
+        e = _parse_hhmm_mins(a.get("end_time"))
+        if s is not None and e is not None and e > s:
+            intervals.append((s, e))
+        elif s is not None:
+            dur = a.get("duration") if isinstance(a.get("duration"), int) and a.get("duration") > 0 else 60
+            intervals.append((s, min(23 * 60 + 59, s + dur)))
+    intervals.sort()
+
+    candidate_start = 9 * 60 + 30  # 09:30 default
+    for s, e in intervals:
+        if candidate_start + duration_mins <= s:
+            return _fmt_hhmm_mins(candidate_start), _fmt_hhmm_mins(candidate_start + duration_mins)
+        candidate_start = max(candidate_start, e + 15)
+
+    if candidate_start + duration_mins <= 21 * 60:
+        return _fmt_hhmm_mins(candidate_start), _fmt_hhmm_mins(candidate_start + duration_mins)
+    return None, None
+
+
+def _ensure_distinct_style_options(generated_data, master_itinerary):
+    """
+    Guarantee that Relaxed, Balanced, and Adventure options preserve 100% of
+    original master activities and differ by adding style-specific verified
+    candidate_additions into non-overlapping slots.
+    """
+    options = generated_data.get("options") or []
+    by_style = {opt.get("style"): opt for opt in options if isinstance(opt, dict)}
+    if set(by_style.keys()) != {"relaxed", "balanced", "adventure"}:
+        return
+
+    candidates = [
+        c for c in (master_itinerary.get("candidate_additions") or [])
+        if isinstance(c, dict) and c.get("activity_id")
+    ]
+    if not candidates:
+        return
+
+    by_hint = {"relaxed": [], "balanced": [], "adventure": []}
+    for c in candidates:
+        hint = c.get("style_hint")
+        if hint in by_hint:
+            by_hint[hint].append(c)
+
+    for style in ("relaxed", "balanced", "adventure"):
+        opt = by_style[style]
+        days = [d for d in (opt.get("days") or []) if isinstance(d, dict)]
+        if not days:
+            continue
+
+        present_ids = {
+            a.get("activity_id")
+            for d in days
+            for a in (d.get("activities") or [])
+            if isinstance(a, dict)
+        }
+        style_candidates = by_hint.get(style) or []
+        already_has_style_addition = any(
+            c.get("activity_id") in present_ids for c in style_candidates
+        )
+        if already_has_style_addition:
+            continue
+
+        # Target additions count by pace: Relaxed=1-2 gentle stops, Balanced=2, Adventure=2-3
+        max_to_add = 1 if style == "relaxed" else 2
+        if len(style_candidates) >= 2 and style == "adventure":
+            max_to_add = min(3, len(style_candidates))
+
+        added = 0
+        # Prefer days with fewer activities first so schedule stays realistic
+        ordered_days = sorted(days, key=lambda d: len(d.get("activities") or []))
+        for cand in style_candidates:
+            if added >= max_to_add:
+                break
+            cid = cand.get("activity_id")
+            if cid in present_ids:
+                continue
+            dur = cand.get("duration_minutes", 75) or 75
+            placed = False
+            for d in ordered_days:
+                acts = d.setdefault("activities", [])
+                start_str, end_str = _find_open_slot(acts, dur)
+                if start_str and end_str:
+                    c_loc = cand.get("location") or {}
+                    acts.append({
+                        "activity_id": cid,
+                        "name": cand.get("name", ""),
+                        "description": cand.get("description", ""),
+                        "location": {
+                            "name": c_loc.get("name", ""),
+                            "latitude": c_loc.get("latitude"),
+                            "longitude": c_loc.get("longitude"),
+                        },
+                        "duration": dur,
+                        "category": cand.get("category", "sightseeing"),
+                        "is_fixed": False,
+                        "is_optional": True,
+                        "walking_level": cand.get("walking_level", "moderate"),
+                        "start_time": start_str,
+                        "end_time": end_str,
+                    })
+                    present_ids.add(cid)
+                    added += 1
+                    placed = True
+                    break
+            if not placed:
+                # If no timed gap fit before 21:00, append untimed on the lightest day
+                lightest = ordered_days[0]
+                c_loc = cand.get("location") or {}
+                lightest.setdefault("activities", []).append({
+                    "activity_id": cid,
+                    "name": cand.get("name", ""),
+                    "description": cand.get("description", ""),
+                    "location": {
+                        "name": c_loc.get("name", ""),
+                        "latitude": c_loc.get("latitude"),
+                        "longitude": c_loc.get("longitude"),
+                    },
+                    "duration": dur,
+                    "category": cand.get("category", "sightseeing"),
+                    "is_fixed": False,
+                    "is_optional": True,
+                    "walking_level": cand.get("walking_level", "moderate"),
+                    "start_time": None,
+                    "end_time": None,
+                })
+                present_ids.add(cid)
+                added += 1
+
+
 # --------------------------------
 # 5. GENERATE ITINERARIES
 # --------------------------------
@@ -409,9 +573,46 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
     with open(SCHEMA_FILE, "r", encoding="utf-8") as file:
         schema = json.load(file)
 
-    # Convert master data to compact JSON to reduce input tokens.
-
-    master_json = json.dumps(master_itinerary, separators=(",", ":"))
+    # Convert master data to slim compact JSON to fit within Groq TPM limits.
+    slim_master = {
+        "trip_id": master_itinerary.get("trip_id"),
+        "destination": master_itinerary.get("destination"),
+        "duration_days": master_itinerary.get("duration_days"),
+        "days": [
+            {
+                "day_number": d.get("day_number"),
+                "activities": [
+                    {
+                        k: v
+                        for k, v in {
+                            "activity_id": a.get("activity_id"),
+                            "name": a.get("name"),
+                            "duration_minutes": a.get("duration_minutes", a.get("duration")),
+                            "category": a.get("category"),
+                            "intensity": a.get("intensity"),
+                            "is_fixed": a.get("is_fixed", False),
+                            "start_time": a.get("start_time"),
+                            "end_time": a.get("end_time"),
+                        }.items()
+                        if v is not None and v != ""
+                    }
+                    for a in d.get("activities", [])
+                ],
+            }
+            for d in master_itinerary.get("days", [])
+        ],
+        "candidate_additions": [
+            {
+                "activity_id": c.get("activity_id"),
+                "style_hint": c.get("style_hint"),
+                "name": c.get("name"),
+                "duration_minutes": c.get("duration_minutes", 75),
+                "category": c.get("category", "sightseeing"),
+            }
+            for c in (master_itinerary.get("candidate_additions") or [])[:6]
+        ],
+    }
+    master_json = json.dumps(slim_master, separators=(",", ":"))
 
     # Fetch weather.
 
@@ -426,6 +627,12 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
     final_prompt = prompt.replace("{{MASTER_ITINERARY}}", master_json)
 
     final_prompt = final_prompt.replace("{{WEATHER_CONTEXT}}", weather_context)
+    final_prompt += (
+        "\n\nTOKEN-SAVING RULE: To keep JSON compact, set each activity's \"description\" to \"\" "
+        "and omit \"location\" coordinates; the backend will hydrate exact names, descriptions, "
+        "and locations from the master itinerary by activity_id. Still include all 3 options "
+        "(\"relaxed\", \"balanced\", \"adventure\") across all days."
+    )
 
     # Call Groq.
 
@@ -436,8 +643,10 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
     response = client.chat.completions.create(
         model=MODEL_NAME,
         messages=[{"role": "user", "content": final_prompt}],
-        temperature=0.2,
-        max_completion_tokens=8000,
+        temperature=0.45,
+        max_completion_tokens=4500,
+        reasoning_effort="low",
+        response_format={"type": "json_object"},
     )
 
     result = response.choices[0].message.content.strip()
@@ -458,6 +667,105 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
     except json.JSONDecodeError as error:
 
         raise ValueError(f"Groq returned invalid JSON: {error}") from error
+
+    # Hydrate exact master & candidate fields by activity_id
+    master_lookup = {}
+    for m_day in master_itinerary.get("days", []):
+        for m_act in m_day.get("activities", []):
+            if m_act.get("activity_id"):
+                master_lookup[m_act["activity_id"]] = m_act
+
+    candidate_lookup = {
+        c.get("activity_id"): c
+        for c in (master_itinerary.get("candidate_additions") or [])
+        if isinstance(c, dict) and c.get("activity_id")
+    }
+    preserve_all_master = bool(
+        (master_itinerary.get("rules") or {}).get("preserve_all_master_activities")
+    )
+
+    for opt in generated_data.get("options") or []:
+        if not isinstance(opt, dict):
+            continue
+        for g_day in opt.get("days") or []:
+            if not isinstance(g_day, dict):
+                continue
+            for g_act in g_day.get("activities") or []:
+                if not isinstance(g_act, dict):
+                    continue
+                aid = g_act.get("activity_id")
+                m_act = master_lookup.get(aid) or candidate_lookup.get(aid)
+                if not m_act:
+                    continue
+                m_loc = m_act.get("location") or {}
+                g_act["name"] = m_act.get("name", g_act.get("name", ""))
+                if not g_act.get("description"):
+                    g_act["description"] = m_act.get("description", "")
+                g_act["location"] = {
+                    "name": m_loc.get("name", ""),
+                    "latitude": m_loc.get("latitude"),
+                    "longitude": m_loc.get("longitude"),
+                }
+                g_act["category"] = m_act.get("category", g_act.get("category", "sightseeing"))
+                if m_act.get("is_fixed"):
+                    g_act["is_fixed"] = True
+                    g_act["is_optional"] = False
+                    g_act["duration"] = m_act.get("duration_minutes", m_act.get("duration", g_act.get("duration", 60)))
+                    g_act["start_time"] = m_act.get("start_time", g_act.get("start_time"))
+                    g_act["end_time"] = m_act.get("end_time", g_act.get("end_time"))
+                    g_act["walking_level"] = {
+                        "low": "easy",
+                        "medium": "moderate",
+                        "high": "strenuous",
+                    }.get(m_act.get("intensity"), g_act.get("walking_level", "moderate"))
+                elif not isinstance(g_act.get("duration"), int) or g_act.get("duration", 0) < 1:
+                    g_act["duration"] = m_act.get("duration_minutes", m_act.get("duration")) or 60
+                if aid in master_lookup and not m_act.get("is_optional", False):
+                    g_act["is_optional"] = False
+
+        # Ensure every fixed, mandatory, or (when preserve_all_master) original master activity
+        # is present on its original day.
+        present_ids = {
+            a.get("activity_id")
+            for d in (opt.get("days") or [])
+            for a in (d.get("activities") or [])
+            if isinstance(a, dict)
+        }
+        days_by_num = {d.get("day_number"): d for d in (opt.get("days") or []) if isinstance(d, dict)}
+        for m_day in master_itinerary.get("days", []):
+            dn = m_day.get("day_number")
+            for m_act in m_day.get("activities", []):
+                aid = m_act.get("activity_id")
+                must_keep = preserve_all_master or m_act.get("is_fixed") or not m_act.get("is_optional", False)
+                if must_keep and aid and aid not in present_ids:
+                    if dn not in days_by_num:
+                        new_day = {"day_number": dn, "activities": []}
+                        opt.setdefault("days", []).append(new_day)
+                        days_by_num[dn] = new_day
+                    m_loc = m_act.get("location") or {}
+                    days_by_num[dn].setdefault("activities", []).append({
+                        "activity_id": aid,
+                        "name": m_act.get("name", ""),
+                        "description": m_act.get("description", ""),
+                        "location": {
+                            "name": m_loc.get("name", ""),
+                            "latitude": m_loc.get("latitude"),
+                            "longitude": m_loc.get("longitude"),
+                        },
+                        "duration": m_act.get("duration_minutes", m_act.get("duration")) or 60,
+                        "category": m_act.get("category", "sightseeing"),
+                        "is_fixed": bool(m_act.get("is_fixed", False)),
+                        "is_optional": False,
+                        "walking_level": {
+                            "low": "easy",
+                            "medium": "moderate",
+                            "high": "strenuous",
+                        }.get(m_act.get("intensity"), "moderate"),
+                        "start_time": m_act.get("start_time"),
+                        "end_time": m_act.get("end_time"),
+                    })
+
+    _ensure_distinct_style_options(generated_data, master_itinerary)
 
     # Validate JSON schema.
 

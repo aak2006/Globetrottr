@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Spinner, AlertBanner } from '../../components/ui'
+import { AlertBanner, Button, Input, Spinner } from '../../components/ui'
+import { ApiClientError } from '../../lib/api'
 import type {
   ControlledDivergenceTrip,
-  DivergenceSubgroup,
-  DivergenceTraveller,
-  DivergenceTimelineEvent,
+  DivergenceDashboardState,
   DivergenceNotification,
+  DivergenceSubgroup,
+  DivergenceTimelineEvent,
+  DivergenceTraveller,
   SubgroupStatus,
 } from '../../types/divergence'
 import { divergenceService } from '../../services/divergenceService'
@@ -20,10 +22,10 @@ import TravellerDivergenceView from './divergence/TravellerDivergenceView'
 import ReassignTravellerModal from './divergence/ReassignTravellerModal'
 
 export default function DivergenceDashboard() {
-  const { tripId: routeTripId } = useParams<{ tripId: string }>()
-  const tripId = routeTripId || 'TRIP001'
+  const { tripId } = useParams<{ tripId: string }>()
 
   // Data State
+  const [loadedTripId, setLoadedTripId] = useState<string | null>(null)
   const [trip, setTrip] = useState<ControlledDivergenceTrip | null>(null)
   const [subgroups, setSubgroups] = useState<DivergenceSubgroup[]>([])
   const [travellers, setTravellers] = useState<DivergenceTraveller[]>([])
@@ -32,46 +34,92 @@ export default function DivergenceDashboard() {
 
   // UI State
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [loadError, setLoadError] = useState<{ message: string; isAuthError: boolean } | null>(null)
   const [isTravellerView, setIsTravellerView] = useState<boolean>(false)
   const [selectedSubgroupForMap, setSelectedSubgroupForMap] = useState<string | null>(null)
   const [reassigningTraveller, setReassigningTraveller] = useState<DivergenceTraveller | null>(null)
   const [isReassigning, setIsReassigning] = useState<boolean>(false)
+
+  // Add Subgroup form state
+  const [showCreateSubgroup, setShowCreateSubgroup] = useState(false)
+  const [newGroupName, setNewGroupName] = useState('')
+  const [newGroupCategory, setNewGroupCategory] = useState('sightseeing')
+  const [newLeaderName, setNewLeaderName] = useState('')
+  const [newLeaderPhone, setNewLeaderPhone] = useState('')
+  const [newActivityName, setNewActivityName] = useState('')
+  const [newLocationName, setNewLocationName] = useState('')
+  const [creatingSubgroup, setCreatingSubgroup] = useState(false)
 
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'info' | 'warning' | 'error'
     message: string
   } | null>(null)
 
-  // Initial Data Load
-  useEffect(() => {
-    let isMounted = true
+  const applyDashboardState = useCallback((data: DivergenceDashboardState) => {
+    setLoadedTripId(data.trip.trip_id)
+    setTrip(data.trip)
+    setSubgroups(data.subgroups)
+    setTravellers(data.travellers)
+    setTimelineEvents(data.timeline_events)
+    setNotifications(data.notifications)
+  }, [])
 
-    async function loadData() {
-      setIsLoading(true)
-      try {
-        const data = await divergenceService.getDashboardData()
-        if (!isMounted) return
-        setTrip({
-          ...data.trip,
-          trip_id: tripId,
-        })
-        setSubgroups(data.subgroups)
-        setTravellers(data.travellers)
-        setTimelineEvents(data.timelineEvents)
-        setNotifications(data.notifications)
-      } catch (e) {
-        console.error('Failed to load divergence dashboard data:', e)
-      } finally {
-        if (isMounted) setIsLoading(false)
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!tripId) {
+        setLoadError({ message: 'No trip ID was specified in the URL.', isAuthError: false })
+        setIsLoading(false)
+        return
       }
-    }
+      if (!silent) {
+        setIsLoading(true)
+        setLoadError(null)
+      }
+      try {
+        const data = await divergenceService.getDashboardData(tripId)
+        applyDashboardState(data)
+        setLoadError(null)
+      } catch (err) {
+        if (!silent) {
+          setTrip(null)
+          setLoadedTripId(null)
+          if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+            setLoadError({
+              message: err.message || 'Company authorization required to view this divergence dashboard.',
+              isAuthError: true,
+            })
+          } else {
+            setLoadError({
+              message:
+                err instanceof Error
+                  ? err.message
+                  : 'Unable to load Controlled Divergence dashboard.',
+              isAuthError: false,
+            })
+          }
+        }
+      } finally {
+        if (!silent) setIsLoading(false)
+      }
+    },
+    [tripId, applyDashboardState],
+  )
 
-    loadData()
-
+  // Load when tripId changes + poll every 30s for live updates
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadData(false)
+    }, 0)
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadData(true)
+      }
+    }, 30_000)
     return () => {
-      isMounted = false
+      window.clearTimeout(timer)
+      window.clearInterval(poll)
     }
-  }, [tripId])
+  }, [loadData])
 
   // Auto-dismiss alert
   useEffect(() => {
@@ -80,13 +128,11 @@ export default function DivergenceDashboard() {
     return () => clearTimeout(t)
   }, [feedback])
 
-  // --- ACTIONS ---
-
   const handleUpdateStatus = async (subgroupId: string, newStatus: SubgroupStatus) => {
+    if (!tripId) return
     try {
-      const updatedState = await divergenceService.updateSubgroupStatus(subgroupId, newStatus)
-      setSubgroups(updatedState.subgroups)
-      setNotifications(updatedState.notifications)
+      const updated = await divergenceService.updateSubgroupStatus(tripId, subgroupId, newStatus)
+      applyDashboardState(updated)
       setFeedback({
         variant: newStatus === 'Delayed' ? 'warning' : 'success',
         message: `Subgroup status updated to "${newStatus}".`,
@@ -100,15 +146,18 @@ export default function DivergenceDashboard() {
   }
 
   const handleConfirmReassign = async (travellerId: string, targetSubgroupId: string) => {
+    if (!tripId) return
     setIsReassigning(true)
     try {
-      const updatedState = await divergenceService.reassignTraveller(travellerId, targetSubgroupId)
-      setSubgroups(updatedState.subgroups)
-      setTravellers(updatedState.travellers)
-      setNotifications(updatedState.notifications)
+      const updated = await divergenceService.reassignTraveller(
+        tripId,
+        travellerId,
+        targetSubgroupId,
+      )
+      applyDashboardState(updated)
       setFeedback({
         variant: 'info',
-        message: 'Traveller was successfully moved to new subgroup.',
+        message: 'Traveller was successfully moved to the selected subgroup.',
       })
     } catch (e) {
       setFeedback({
@@ -121,34 +170,78 @@ export default function DivergenceDashboard() {
   }
 
   const handleBroadcastAlert = async (title: string, message: string) => {
+    if (!tripId) return
     try {
-      const updatedState = await divergenceService.broadcastAlert(title, message, 'important')
-      setNotifications(updatedState.notifications)
+      const updated = await divergenceService.broadcastAlert(tripId, title, message, 'important')
+      applyDashboardState(updated)
       setFeedback({
         variant: 'info',
-        message: 'Advisory alert sent to all subgroup leaders.',
+        message: 'Advisory alert sent and persisted.',
       })
     } catch (e) {
-      console.error(e)
+      setFeedback({
+        variant: 'error',
+        message: e instanceof Error ? e.message : 'Could not send broadcast alert.',
+      })
     }
   }
 
   const handleResetData = async () => {
-    if (window.confirm('Reset divergence simulation back to initial mock state?')) {
-      const fresh = await divergenceService.resetData()
-      setTrip(fresh.trip)
-      setSubgroups(fresh.subgroups)
-      setTravellers(fresh.travellers)
-      setTimelineEvents(fresh.timelineEvents)
-      setNotifications(fresh.notifications)
-      setFeedback({
-        variant: 'info',
-        message: 'Divergence dashboard reset to initial state.',
-      })
+    if (!tripId) return
+    if (window.confirm('Reset live subgroup reunion statuses back to Diverged? Trip and subgroup records will be preserved.')) {
+      try {
+        const fresh = await divergenceService.resetData(tripId)
+        applyDashboardState(fresh)
+        setFeedback({
+          variant: 'info',
+          message: 'Subgroup reunion statuses reset to Diverged.',
+        })
+      } catch (e) {
+        setFeedback({
+          variant: 'error',
+          message: e instanceof Error ? e.message : 'Could not reset subgroup statuses.',
+        })
+      }
     }
   }
 
-  if (isLoading || !trip) {
+  const handleCreateSubgroup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!tripId || !newGroupName.trim()) return
+    setCreatingSubgroup(true)
+    try {
+      const updated = await divergenceService.createSubgroup(tripId, {
+        name: newGroupName.trim(),
+        category: newGroupCategory,
+        leader_name: newLeaderName.trim() || undefined,
+        leader_phone: newLeaderPhone.trim() || undefined,
+        activity_name: newActivityName.trim() || undefined,
+        location_name: newLocationName.trim() || undefined,
+      })
+      applyDashboardState(updated)
+      setNewGroupName('')
+      setNewLeaderName('')
+      setNewLeaderPhone('')
+      setNewActivityName('')
+      setNewLocationName('')
+      setShowCreateSubgroup(false)
+      setFeedback({
+        variant: 'success',
+        message: 'Subgroup configured and saved to database.',
+      })
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Could not create subgroup.',
+      })
+    } finally {
+      setCreatingSubgroup(false)
+    }
+  }
+
+  const activeTrip = loadedTripId === tripId ? trip : null
+
+  if (isLoading && !activeTrip) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center space-y-4">
         <Spinner size="lg" />
@@ -159,43 +252,120 @@ export default function DivergenceDashboard() {
     )
   }
 
+  if (loadError || !activeTrip) {
+    return (
+      <div className="space-y-4 py-8">
+        <AlertBanner
+          variant={loadError?.isAuthError ? 'error' : 'warning'}
+          title={loadError?.isAuthError ? 'Company Authorization Required' : 'Divergence Dashboard Unavailable'}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{loadError?.message || 'Could not load trip divergence data.'}</span>
+            {!loadError?.isAuthError && (
+              <Button size="sm" variant="outline" onClick={() => void loadData(false)}>
+                Retry
+              </Button>
+            )}
+          </div>
+        </AlertBanner>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8 pb-16">
       {/* Floating Action Banner */}
       {feedback && (
-        <AlertBanner
-          variant={feedback.variant}
-          className="shadow-sm transition-all"
-        >
+        <AlertBanner variant={feedback.variant} className="shadow-sm transition-all">
           {feedback.message}
         </AlertBanner>
       )}
 
       {/* SECTION 1: Trip Overview & View Switcher */}
       <TripOverviewHeader
-        trip={trip}
+        trip={activeTrip}
         activeSubgroupsCount={subgroups.length}
         isTravellerView={isTravellerView}
         onToggleView={() => setIsTravellerView(!isTravellerView)}
         onResetData={handleResetData}
+        onOpenCreateSubgroup={() => setShowCreateSubgroup((v) => !v)}
       />
+
+      {showCreateSubgroup && !isTravellerView && (
+        <form
+          onSubmit={handleCreateSubgroup}
+          className="rounded-xl border border-navy/15 bg-white p-5 shadow-sm space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-navy">Configure New Subgroup</h2>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setShowCreateSubgroup(false)}>
+              Cancel
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Input
+              label="Subgroup Name *"
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              placeholder="e.g. Tea Estate Walkers"
+              required
+            />
+            <Input
+              label="Coordinator Name"
+              value={newLeaderName}
+              onChange={(e) => setNewLeaderName(e.target.value)}
+              placeholder="Optional coordinator"
+            />
+            <Input
+              label="Coordinator Phone"
+              value={newLeaderPhone}
+              onChange={(e) => setNewLeaderPhone(e.target.value)}
+              placeholder="Optional phone"
+            />
+            <Input
+              label="Assigned Activity"
+              value={newActivityName}
+              onChange={(e) => setNewActivityName(e.target.value)}
+              placeholder="e.g. Eravikulam Trek"
+            />
+            <Input
+              label="Activity Location"
+              value={newLocationName}
+              onChange={(e) => setNewLocationName(e.target.value)}
+              placeholder="e.g. Rajamala Gate"
+            />
+            <div className="space-y-1">
+              <label className="block text-sm font-medium text-navy">Category</label>
+              <select
+                value={newGroupCategory}
+                onChange={(e) => setNewGroupCategory(e.target.value)}
+                className="w-full rounded-lg border border-navy/20 bg-white px-3 py-2 text-sm text-navy"
+              >
+                <option value="sightseeing">Sightseeing</option>
+                <option value="adventure">Adventure</option>
+                <option value="relaxation">Relaxation</option>
+              </select>
+            </div>
+          </div>
+          <Button type="submit" size="sm" disabled={creatingSubgroup || !newGroupName.trim()}>
+            {creatingSubgroup ? 'Saving…' : 'Save Subgroup'}
+          </Button>
+        </form>
+      )}
 
       {/* VIEW CONDITIONAL: TRAVELLER VIEW vs COORDINATOR DASHBOARD */}
       {isTravellerView ? (
-        /* SECTION 9: Traveller-Facing Companion View */
         <TravellerDivergenceView
-          trip={trip}
+          trip={activeTrip}
           subgroups={subgroups}
           travellers={travellers}
           onBackToCoordinator={() => setIsTravellerView(false)}
         />
       ) : (
-        /* COORDINATOR SECTIONS */
         <div className="space-y-8">
-          {/* SECTION 6: Reunion Management (Most Prominent Section) */}
           <section>
             <ReunionStatusSection
-              trip={trip}
+              trip={activeTrip}
               subgroups={subgroups}
               onUpdateStatus={handleUpdateStatus}
               onInspectSubgroup={(id) => {
@@ -205,7 +375,6 @@ export default function DivergenceDashboard() {
             />
           </section>
 
-          {/* SECTION 4: Subgroup Management & Travellers */}
           <section>
             <SubgroupCards
               subgroups={subgroups}
@@ -218,24 +387,20 @@ export default function DivergenceDashboard() {
             />
           </section>
 
-          {/* SECTION 7: Geographic Map Overview */}
           <section id="map-section">
             <DivergenceMap
-              trip={trip}
+              trip={activeTrip}
               subgroups={subgroups}
               selectedSubgroupId={selectedSubgroupForMap}
               onSelectSubgroup={(id) => setSelectedSubgroupForMap(id)}
             />
           </section>
 
-          {/* SECTION 5 & 8: Divergence Timeline & Notifications Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Section 5: Time-Bound Divergence Sequence */}
             <section>
               <DivergenceTimelineView events={timelineEvents} />
             </section>
 
-            {/* Section 8: Live Activity Log & Broadcast Alert */}
             <section>
               <NotificationPanel
                 notifications={notifications}
@@ -249,9 +414,9 @@ export default function DivergenceDashboard() {
       {/* REASSIGN TRAVELLER MODAL */}
       <ReassignTravellerModal
         isOpen={Boolean(reassigningTraveller)}
-        onClose={() => setReassigningTraveller(null)}
         traveller={reassigningTraveller}
         subgroups={subgroups}
+        onClose={() => setReassigningTraveller(null)}
         onConfirmReassign={handleConfirmReassign}
         isLoading={isReassigning}
       />

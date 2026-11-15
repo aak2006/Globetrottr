@@ -12,7 +12,7 @@ export function act(o: Overrides & { place: string; lat: number | null; lng: num
     is_fixed: false,
     is_optional: false,
     walking_level: 'easy',
-    end_time: endTime(rest.start_time, rest.duration),
+    end_time: rest.duration != null ? endTime(rest.start_time, rest.duration) : null,
     ...rest,
     location: { name: place, latitude: lat, longitude: lng },
   }

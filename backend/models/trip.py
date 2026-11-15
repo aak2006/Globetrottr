@@ -5,7 +5,7 @@ from datetime import date
 
 
 class Location(BaseModel):
-    name: str
+    name: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
 
@@ -14,9 +14,9 @@ class Activity(BaseModel):
     activity_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     description: str = ""
-    location: Location
-    duration: int = Field(gt=0)
-    category: str = Field(min_length=1)
+    location: Optional[Location] = None
+    duration: Optional[int] = Field(default=None, gt=0)
+    category: str = Field(default="sightseeing", min_length=1)
 
     interest_tags: List[str] = Field(default_factory=list)
 
@@ -50,6 +50,12 @@ class TripCreate(BaseModel):
     days: List[Day] = Field(min_length=1)
     start_date: Optional[date] = None
     group_size: Optional[int] = Field(default=None, ge=1)
+    duration_days: Optional[int] = Field(default=None, ge=1)
+    overview: Optional[str] = None
+    notes: List[str] = Field(default_factory=list)
+    preferences: List[str] = Field(default_factory=list)
+    accommodation: List[str] = Field(default_factory=list)
+    transport: List[str] = Field(default_factory=list)
 
 
 class TripUpdate(BaseModel):
@@ -58,6 +64,12 @@ class TripUpdate(BaseModel):
     days: Optional[List[Day]] = Field(default=None, min_length=1)
     start_date: Optional[date] = None
     group_size: Optional[int] = Field(default=None, ge=1)
+    duration_days: Optional[int] = Field(default=None, ge=1)
+    overview: Optional[str] = None
+    notes: Optional[List[str]] = None
+    preferences: Optional[List[str]] = None
+    accommodation: Optional[List[str]] = None
+    transport: Optional[List[str]] = None
 
 
 class Trip(BaseModel):
@@ -67,3 +79,9 @@ class Trip(BaseModel):
     days: List[Day]
     start_date: Optional[date] = None
     group_size: Optional[int] = None
+    duration_days: Optional[int] = None
+    overview: Optional[str] = None
+    notes: List[str] = Field(default_factory=list)
+    preferences: List[str] = Field(default_factory=list)
+    accommodation: List[str] = Field(default_factory=list)
+    transport: List[str] = Field(default_factory=list)

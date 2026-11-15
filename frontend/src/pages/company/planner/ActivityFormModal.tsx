@@ -38,7 +38,7 @@ function kindOf(a: Activity | null): ActivityKind {
 function Form({ activity, dayNumber, availableDays, onClose, onSave }: Omit<ActivityFormModalProps, 'isOpen'>) {
   const [name, setName] = useState(activity?.name ?? '')
   const [description, setDescription] = useState(activity?.description ?? '')
-  const [location, setLocation] = useState(activity?.location.name ?? '')
+  const [location, setLocation] = useState(activity?.location?.name ?? '')
   const [duration, setDuration] = useState(String(activity?.duration ?? 60))
   const [category, setCategory] = useState(activity?.category ?? 'sightseeing')
   const [start, setStart] = useState(activity?.start_time ?? '')
@@ -58,7 +58,7 @@ function Form({ activity, dayNumber, availableDays, onClose, onSave }: Omit<Acti
     if (Object.keys(errs).length) return
 
     // Keep verified coordinates only if the place didn't change
-    const sameplace = activity && activity.location.name === location.trim()
+    const sameplace = activity && activity.location?.name === location.trim()
     onSave(
       {
         activity_id: activity?.activity_id ?? '',
@@ -66,8 +66,8 @@ function Form({ activity, dayNumber, availableDays, onClose, onSave }: Omit<Acti
         description: description.trim(),
         location: {
           name: location.trim(),
-          latitude: sameplace ? activity.location.latitude : null,
-          longitude: sameplace ? activity.location.longitude : null,
+          latitude: sameplace ? activity.location?.latitude ?? null : null,
+          longitude: sameplace ? activity.location?.longitude ?? null : null,
         },
         duration: mins,
         category,

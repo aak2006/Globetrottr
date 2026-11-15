@@ -8,6 +8,38 @@ export const SAMPLE_ACTIVITIES: MasterActivity[] = [
   { activity_id: 'M004', name: 'Echo Point Trek', description: 'Forest trek to the echo viewpoint.', location: { name: 'Echo Point', latitude: null, longitude: null }, duration_minutes: 120, category: 'adventure', intensity: 'high' },
 ]
 
+export function validateMasterActivities(list: Partial<MasterActivity>[]): string[] {
+  const errors: string[] = []
+  const seen = new Set<string>()
+  if (list.length === 0) {
+    return ['At least one activity is required.']
+  }
+  list.forEach((raw, i) => {
+    const a = (raw ?? {}) as Partial<MasterActivity>
+    const at = `Activity ${i + 1}${a.name ? ` (${a.name})` : ''}`
+    if (!a.activity_id?.trim()) errors.push(`${at}: missing activity_id`)
+    else if (seen.has(a.activity_id.trim())) errors.push(`${at}: duplicate activity_id ${a.activity_id}`)
+    else seen.add(a.activity_id.trim())
+    if (!a.name?.trim()) errors.push(`${at}: missing name`)
+    if (
+      a.duration_minutes != null &&
+      (!Number.isInteger(a.duration_minutes) || a.duration_minutes < 1)
+    ) {
+      errors.push(`${at}: duration_minutes must be a positive whole number when provided`)
+    }
+    if (a.location) {
+      const { latitude: lat, longitude: lng } = a.location
+      if (lat != null && (typeof lat !== 'number' || lat < -90 || lat > 90)) {
+        errors.push(`${at}: latitude must be a number from -90 to 90, or null`)
+      }
+      if (lng != null && (typeof lng !== 'number' || lng < -180 || lng > 180)) {
+        errors.push(`${at}: longitude must be a number from -180 to 180, or null`)
+      }
+    }
+  })
+  return errors
+}
+
 /** Accepts a bare array, { activities }, or a whole sample_input.json (uses master_itinerary.activities). */
 export function parseMasterItinerary(text: string): { activities: MasterActivity[]; errors: string[] } {
   let data: unknown
@@ -22,22 +54,6 @@ export function parseMasterItinerary(text: string): { activities: MasterActivity
     return { activities: [], errors: ['No activities found. Expected a list, or { "activities": [...] }.'] }
   }
 
-  const errors: string[] = []
-  const seen = new Set<string>()
-  list.forEach((raw, i) => {
-    const a = (raw ?? {}) as Partial<MasterActivity>
-    const at = `Activity ${i + 1}${a.name ? ` (${a.name})` : ''}`
-    if (!a.activity_id) errors.push(`${at}: missing activity_id`)
-    else if (seen.has(a.activity_id)) errors.push(`${at}: duplicate activity_id ${a.activity_id}`)
-    else seen.add(a.activity_id)
-    if (!a.name) errors.push(`${at}: missing name`)
-    if (!Number.isInteger(a.duration_minutes) || (a.duration_minutes ?? 0) < 1) errors.push(`${at}: duration_minutes must be a whole number of at least 1`)
-    if (!a.location?.name) errors.push(`${at}: missing location.name`)
-    else {
-      const { latitude: lat, longitude: lng } = a.location
-      if (lat != null && (typeof lat !== 'number' || lat < -90 || lat > 90)) errors.push(`${at}: latitude must be a number from -90 to 90, or null`)
-      if (lng != null && (typeof lng !== 'number' || lng < -180 || lng > 180)) errors.push(`${at}: longitude must be a number from -180 to 180, or null`)
-    }
-  })
+  const errors = validateMasterActivities(list as Partial<MasterActivity>[])
   return { activities: errors.length ? [] : (list as MasterActivity[]), errors }
 }

@@ -26,9 +26,27 @@ export default function TravellerDivergenceView({
   const activeTraveller =
     travellers.find((t) => t.traveller_id === selectedTravellerId) || travellers[0]
 
-  const assignedGroup = subgroups.find(
-    (g) => g.subgroup_id === activeTraveller?.subgroup_id
-  ) || subgroups[0]
+  const assignedGroup =
+    subgroups.find((g) => g.subgroup_id === activeTraveller?.subgroup_id) || subgroups[0]
+
+  if (!assignedGroup) {
+    return (
+      <div className="space-y-6 rounded-xl border border-navy/10 bg-white p-8 text-center shadow-xs">
+        <h2 className="text-2xl font-bold text-navy">Traveller Companion View</h2>
+        <p className="text-sm text-ink/70">
+          No subgroups have been configured for {trip.title} ({trip.trip_id}) yet.
+        </p>
+        <Button variant="primary" onClick={onBackToCoordinator}>
+          ← Back to Coordinator Dashboard
+        </Button>
+      </div>
+    )
+  }
+
+  const reunionHubName =
+    trip.reunion?.meeting_point ?? trip.reunion?.reunion_point ?? 'Meeting location not configured'
+  const reunionDeadline =
+    trip.reunion?.scheduled_time_display ?? trip.reunion?.scheduled_time ?? null
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -187,44 +205,59 @@ export default function TravellerDivergenceView({
                   Mandatory Group Reunion Hub
                 </span>
                 <h3 className="text-xl font-bold text-navy">
-                  {trip.reunion.reunion_point}
+                  {trip.reunion ? reunionHubName : 'No reunion deadline configured.'}
                 </h3>
               </div>
             </div>
 
-            <div className="text-right">
-              <span className="text-[10px] font-bold uppercase text-ink/50 block">
-                Deadline
-              </span>
-              <span className="font-mono text-base font-extrabold text-flame-dark">
-                {trip.reunion.scheduled_time}
-              </span>
-            </div>
+            {reunionDeadline && (
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase text-ink/50 block">
+                  Deadline
+                </span>
+                <span className="font-mono text-base font-extrabold text-flame-dark">
+                  {reunionDeadline}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="space-y-4 text-xs">
-            <div className="rounded-lg bg-white p-4 border border-navy/10 text-navy">
-              <span className="font-bold text-sm block mb-1 text-navy">
-                ⏱️ Reunion Protocol Reminder
-              </span>
-              <p className="leading-relaxed text-ink/80">
-                All travellers from Adventure, Sightseeing, and Relaxation groups must assemble
-                at <strong>{trip.reunion.reunion_point}</strong> ({trip.reunion.address}) promptly
-                by <strong>{trip.reunion.scheduled_time}</strong>.
-              </p>
-            </div>
+            {trip.reunion ? (
+              <>
+                <div className="rounded-lg bg-white p-4 border border-navy/10 text-navy">
+                  <span className="font-bold text-sm block mb-1 text-navy">
+                    ⏱️ Reunion Protocol Reminder
+                  </span>
+                  <p className="leading-relaxed text-ink/80">
+                    Members of <strong>{assignedGroup.name}</strong> should assemble at{' '}
+                    <strong>{reunionHubName}</strong>
+                    {trip.reunion.address ? ` (${trip.reunion.address})` : ''}
+                    {reunionDeadline ? ` by ${reunionDeadline}` : ''}.
+                  </p>
+                </div>
 
-            <div className="rounded-lg bg-white p-4 border border-navy/10 text-navy space-y-1">
-              <span className="text-[10px] font-bold uppercase text-ink/50 block">
-                Next Fixed Group Activity
-              </span>
-              <span className="text-sm font-bold text-navy block">
-                {trip.reunion.next_fixed_activity}
-              </span>
-              <p className="text-ink/60 text-xs">
-                Commences at {trip.reunion.next_activity_time} in the heritage banquet hall immediately after headcount verification.
-              </p>
-            </div>
+                {trip.reunion.next_activity && (
+                  <div className="rounded-lg bg-white p-4 border border-navy/10 text-navy space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-ink/50 block">
+                      Next Fixed Group Activity
+                    </span>
+                    <span className="text-sm font-bold text-navy block">
+                      {trip.reunion.next_activity}
+                    </span>
+                    {trip.reunion.next_activity_time && (
+                      <p className="text-ink/60 text-xs">
+                        Scheduled at {trip.reunion.next_activity_time}.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="rounded-lg bg-white p-4 border border-navy/10 text-ink/70">
+                No reunion deadline or meeting point is currently scheduled for this trip.
+              </div>
+            )}
 
             <div className="p-4 rounded-lg bg-mint/40 border border-sage/30 text-sage-dark">
               <span className="font-bold block mb-0.5">Need assistance or running behind?</span>

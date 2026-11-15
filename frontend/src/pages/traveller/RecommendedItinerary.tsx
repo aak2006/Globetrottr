@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Button,
   Spinner,
   AlertBanner,
   EmptyState,
 } from '../../components/ui'
+import { useAuth } from '../../lib/authContext'
 import type {
   ItineraryOptionDetails,
   TravellerTripDetails,
@@ -23,7 +24,10 @@ import AlternativeOptionCards from './recommended/AlternativeOptionCards'
 import ChooseConfirmModal from './recommended/ChooseConfirmModal'
 
 export default function RecommendedItinerary() {
+  const navigate = useNavigate()
+  const { user, signOut } = useAuth()
   const tripId = getActiveTripId() ?? undefined
+  const [companyAccessPrompt, setCompanyAccessPrompt] = useState(false)
 
   // Data & Recommendation state
   const [trip, setTrip] = useState<TravellerTripDetails | null>(null)
@@ -154,18 +158,46 @@ export default function RecommendedItinerary() {
 
   // STATE 1: No approved options exist
   if (!hasApprovedOptions) {
+    const handleCompanyApprovalClick = () => {
+      if (user?.role === 'company') {
+        navigate(tripId ? `/company/trips/${encodeURIComponent(tripId)}/approval` : '/company/dashboard')
+        return
+      }
+      setCompanyAccessPrompt(true)
+    }
+
+    const handleLogoutAndSwitch = () => {
+      signOut()
+      navigate('/auth?mode=login&role=company')
+    }
+
     return (
       <div className="space-y-6">
-
         <EmptyState
           title="Itineraries Pending Company Approval"
-          description="The travel company has generated itinerary options for Munnar but has not officially approved them yet. Check back soon or visit company review."
+          description="The travel company has generated itinerary options for Munnar but has not officially approved them yet. Check back soon or contact your travel company."
           action={
-            <Link to="/company/trips/TRIP001/approval">
-              <Button variant="outline">Go to Company Approval Dashboard</Button>
-            </Link>
+            <Button variant="outline" onClick={handleCompanyApprovalClick}>
+              Go to Company Approval Dashboard
+            </Button>
           }
         />
+
+        {companyAccessPrompt && (
+          <AlertBanner variant="warning" title="Company Account Required" className="mx-auto max-w-2xl">
+            <p>
+              You are logged in as a Traveller. Please log in with a Company account to access this dashboard.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={handleLogoutAndSwitch}>
+                Log Out &amp; Log In with Company Account
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setCompanyAccessPrompt(false)}>
+                Stay Logged In as Traveller
+              </Button>
+            </div>
+          </AlertBanner>
+        )}
       </div>
     )
   }
@@ -435,7 +467,16 @@ export default function RecommendedItinerary() {
         />
       </section>
 
-      {/* SECTION 4 (Cont.): Why This Itinerary Matches You */}
+      {/* SECTION 5: Day-Wise Itinerary Timeline (immediately visible on load) */}
+      <section>
+        <RecommendedTimeline
+          option={currentlyDisplayedOption}
+          isRecommended={isViewingBestOption}
+          onResetToRecommended={() => setInspectedOption(bestOption)}
+        />
+      </section>
+
+      {/* SECTION 6: Why This Itinerary Matches You */}
       <section>
         <PersonalisedReasonsList reasons={matchingReasons} />
       </section>
@@ -462,20 +503,11 @@ export default function RecommendedItinerary() {
         </section>
       )}
 
-      {/* SECTION 5: Preference Match Breakdown */}
+      {/* SECTION 7: Preference Match Breakdown */}
       <section>
         <MatchBreakdownCard
           overallScore={overallScore}
           categoryScores={categoryScores}
-        />
-      </section>
-
-      {/* SECTION 6: Day-Wise Itinerary Timeline */}
-      <section>
-        <RecommendedTimeline
-          option={currentlyDisplayedOption}
-          isRecommended={isViewingBestOption}
-          onResetToRecommended={() => setInspectedOption(bestOption)}
         />
       </section>
 

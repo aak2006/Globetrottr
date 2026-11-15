@@ -114,7 +114,7 @@ export default function DayWiseItineraryTimeline({
               ) : (
                 <div className="relative pl-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-navy/15 space-y-4">
                   {day.activities.map((act) => {
-                    const loc = act.location.name
+                    const loc = act.location?.name ?? ''
                     const categoryClass =
                       CATEGORY_COLORS[act.category.toLowerCase()] ||
                       'bg-cream text-navy border-navy/20'

@@ -99,6 +99,7 @@ def analyse_route(route_points, sensitivity="medium"):
     bearings = []
     segment_distances = []
     turn_points = []
+    turn_cum_distances = []
 
     for i in range(len(route_points) - 1):
         distance = haversine_distance(
@@ -115,6 +116,7 @@ def analyse_route(route_points, sensitivity="medium"):
             )
             segment_distances.append(distance)
             turn_points.append(route_points[i + 1])
+            turn_cum_distances.append(total_distance)
 
     if total_distance <= 0:
         raise ValueError("Route distance must be greater than zero.")
@@ -131,6 +133,7 @@ def analyse_route(route_points, sensitivity="medium"):
                 "lat": pt["lat"],
                 "lon": pt["lng"],
                 "angle_degrees": round(delta, 1),
+                "distance_from_start_km": round(turn_cum_distances[i], 2),
             })
 
     # Detect contiguous winding sections using a sliding window over turns.
@@ -163,11 +166,15 @@ def analyse_route(route_points, sensitivity="medium"):
             elif in_winding:
                 end_idx = min(i + WINDING_WINDOW_TURNS - 1, len(route_points) - 1)
                 sec_dist = max(sec_dist, 0.01)
+                start_km = turn_cum_distances[sec_start_idx] - segment_distances[sec_start_idx]
+                end_km = min(total_distance, start_km + sec_dist)
                 winding_sections.append({
                     "start_lat": route_points[sec_start_idx]["lat"],
                     "start_lon": route_points[sec_start_idx]["lng"],
                     "end_lat": route_points[end_idx]["lat"],
                     "end_lon": route_points[end_idx]["lng"],
+                    "start_distance_km": round(max(0.0, start_km), 2),
+                    "end_distance_km": round(max(0.0, end_km), 2),
                     "distance_km": round(sec_dist, 2),
                     "turn_count": sec_turns,
                     "avg_curvature_deg_per_km": round(sec_heading / sec_dist, 1),
@@ -177,11 +184,15 @@ def analyse_route(route_points, sensitivity="medium"):
         if in_winding:
             end_idx = len(route_points) - 1
             sec_dist = max(sec_dist, 0.01)
+            start_km = turn_cum_distances[sec_start_idx] - segment_distances[sec_start_idx]
+            end_km = min(total_distance, start_km + sec_dist)
             winding_sections.append({
                 "start_lat": route_points[sec_start_idx]["lat"],
                 "start_lon": route_points[sec_start_idx]["lng"],
                 "end_lat": route_points[end_idx]["lat"],
                 "end_lon": route_points[end_idx]["lng"],
+                "start_distance_km": round(max(0.0, start_km), 2),
+                "end_distance_km": round(max(0.0, end_km), 2),
                 "distance_km": round(sec_dist, 2),
                 "turn_count": sec_turns,
                 "avg_curvature_deg_per_km": round(sec_heading / sec_dist, 1),

@@ -856,3 +856,134 @@ def test_live_groq_itinerary_generation_integration(client):
     assert body["trip_id"] == trip_id
     assert len(body["options"]) == 3
     assert {o["style"] for o in body["options"]} == {"relaxed", "balanced", "adventure"}
+
+
+def test_distinct_style_activity_selection_without_explicit_optional_flags():
+    """
+    When a trip has non-fixed activities that defaulted to is_optional=False,
+    Relaxed, Balanced, and Adventure must still produce distinct activity selections
+    while preserving all fixed activities.
+    """
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from main import build_master_data_from_trip
+    from services.itinerary_generator import generate_trip_options
+
+    trip = SimpleNamespace(
+        trip_id="TRIP-DISTINCT-1",
+        title="Munnar Sample",
+        destination="Munnar",
+        start_date=None,
+        days=[
+            {
+                "day_number": 1,
+                "activities": [
+                    {
+                        "activity_id": "M1",
+                        "name": "Tea Museum",
+                        "description": "Fixed stop",
+                        "location": {"name": "Tea Museum, Munnar", "latitude": None, "longitude": None},
+                        "duration": 60,
+                        "category": "culture",
+                        "walking_level": "easy",
+                        "is_fixed": True,
+                        "is_optional": False,
+                        "start_time": "09:30",
+                        "end_time": "10:30",
+                    },
+                    {
+                        "activity_id": "M2",
+                        "name": "Eravikulam National Park",
+                        "description": "Trekking and wildlife",
+                        "location": {"name": "Rajamalai, Munnar", "latitude": None, "longitude": None},
+                        "duration": 150,
+                        "category": "adventure",
+                        "walking_level": "strenuous",
+                        "is_fixed": False,
+                        "is_optional": False,
+                        "start_time": "11:00",
+                        "end_time": "13:30",
+                    },
+                ],
+            },
+            {
+                "day_number": 2,
+                "activities": [
+                    {
+                        "activity_id": "M3",
+                        "name": "Top Station Viewpoint",
+                        "description": "Scenic viewpoint",
+                        "location": {"name": "Top Station, Munnar", "latitude": None, "longitude": None},
+                        "duration": 90,
+                        "category": "nature",
+                        "walking_level": "moderate",
+                        "is_fixed": False,
+                        "is_optional": False,
+                        "start_time": "10:00",
+                        "end_time": "11:30",
+                    },
+                ],
+            },
+        ],
+    )
+
+    master_data = build_master_data_from_trip(trip)
+    identical_days = [
+        {
+            "day_number": d["day_number"],
+            "activities": [
+                {
+                    "activity_id": a["activity_id"],
+                    "name": a["name"],
+                    "description": a.get("description", ""),
+                    "location": a["location"],
+                    "duration": a["duration_minutes"],
+                    "category": a["category"],
+                    "is_fixed": a["is_fixed"],
+                    "is_optional": a["is_optional"],
+                    "walking_level": "moderate",
+                    "start_time": a.get("start_time"),
+                    "end_time": a.get("end_time"),
+                }
+                for a in d["activities"]
+            ],
+        }
+        for d in master_data["days"]
+    ]
+    fake_json = json.dumps({
+        "trip_id": "TRIP-DISTINCT-1",
+        "options": [
+            {"option_id": "TRIP-DISTINCT-1_relaxed", "trip_id": "TRIP-DISTINCT-1", "style": "relaxed", "status": "pending_approval", "summary": "Relaxed", "days": json.loads(json.dumps(identical_days))},
+            {"option_id": "TRIP-DISTINCT-1_balanced", "trip_id": "TRIP-DISTINCT-1", "style": "balanced", "status": "pending_approval", "summary": "Balanced", "days": json.loads(json.dumps(identical_days))},
+            {"option_id": "TRIP-DISTINCT-1_adventure", "trip_id": "TRIP-DISTINCT-1", "style": "adventure", "status": "pending_approval", "summary": "Adventure", "days": json.loads(json.dumps(identical_days))},
+        ],
+    })
+    mock_resp = MagicMock()
+    mock_resp.choices = [MagicMock(message=MagicMock(content=fake_json))]
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.return_value = mock_resp
+
+    fake_candidates = [
+        {"activity_id": "ADD_REL_1", "style_hint": "relaxed", "name": "Blossom Park", "location": {"name": "Blossom Park, Munnar", "latitude": 10.08, "longitude": 77.06}, "duration_minutes": 90, "category": "relaxation", "walking_level": "easy", "is_fixed": False, "is_optional": True},
+        {"activity_id": "ADD_BAL_1", "style_hint": "balanced", "name": "Mattupetty Dam", "location": {"name": "Mattupetty Dam, Munnar", "latitude": 10.10, "longitude": 77.12}, "duration_minutes": 75, "category": "sightseeing", "walking_level": "moderate", "is_fixed": False, "is_optional": True},
+        {"activity_id": "ADD_ADV_1", "style_hint": "adventure", "name": "Anamudi Peak Trail", "location": {"name": "Anamudi, Munnar", "latitude": 10.17, "longitude": 77.06}, "duration_minutes": 120, "category": "adventure", "walking_level": "strenuous", "is_fixed": False, "is_optional": True},
+    ]
+
+    with patch("ai_ml.generate_itinerary.get_groq_client", return_value=mock_client), \
+         patch("ai_ml.generate_itinerary.get_weather_context", return_value="Weather unavailable"), \
+         patch("services.itinerary_generator._fetch_verified_candidate_additions", return_value=fake_candidates):
+        result = generate_trip_options(trip)
+
+    master_data["candidate_additions"] = result.pop("_candidate_additions", [])
+    validate_activity_rules(result, master_data)
+    ids_by_style = {
+        opt["style"]: tuple(a["activity_id"] for d in opt["days"] for a in d["activities"])
+        for opt in result["options"]
+    }
+    assert len(set(ids_by_style.values())) == 3
+    for style, ids in ids_by_style.items():
+        for orig_id in ("M1", "M2", "M3"):
+            assert orig_id in ids, f"Original activity {orig_id} missing from {style}"
+    assert "ADD_REL_1" in ids_by_style["relaxed"]
+    assert "ADD_BAL_1" in ids_by_style["balanced"]
+    assert "ADD_ADV_1" in ids_by_style["adventure"]

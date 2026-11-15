@@ -23,8 +23,10 @@ function toActivity(m: MasterActivity): Activity {
     activity_id: m.activity_id,
     name: m.name,
     description: m.description ?? '',
-    location: { name: m.location.name, latitude: m.location.latitude ?? null, longitude: m.location.longitude ?? null },
-    duration: m.duration_minutes,
+    location: m.location
+      ? { name: m.location.name ?? null, latitude: m.location.latitude ?? null, longitude: m.location.longitude ?? null }
+      : null,
+    duration: m.duration_minutes ?? 0,
     category: m.category ?? 'sightseeing',
     is_fixed: m.is_fixed ?? false,
     is_optional: false,
@@ -87,8 +89,9 @@ export function generateOptions(tripId: string): Promise<ItineraryOption[]> {
           day_number: i + 1,
           activities: acts.map((a) => {
             const start = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
-            t += a.duration + 30
-            return { ...a, start_time: start, end_time: endTime(start, a.duration) }
+            const dur = a.duration ?? 60
+            t += dur + 30
+            return { ...a, start_time: start, end_time: endTime(start, dur) }
           }),
         }
       }),

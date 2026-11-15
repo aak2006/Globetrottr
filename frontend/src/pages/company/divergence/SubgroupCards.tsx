@@ -37,6 +37,11 @@ export default function SubgroupCards({
         </div>
       </div>
 
+      {subgroups.length === 0 ? (
+        <div className="rounded-xl border border-navy/10 bg-white p-6 text-center text-sm text-ink/70">
+          No subgroups have been configured for this trip yet.
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {subgroups.map((group) => {
           const groupTravellers = travellers.filter((t) =>
@@ -144,7 +149,10 @@ export default function SubgroupCards({
 
                   {isRosterOpen && (
                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    {groupTravellers.map((traveller) => (
+                    {groupTravellers.length === 0 ? (
+                      <p className="text-xs text-ink/60 py-1">No travellers assigned.</p>
+                    ) : (
+                      groupTravellers.map((traveller) => (
                       <div
                         key={traveller.traveller_id}
                         className="flex items-center justify-between rounded-lg bg-cream/50 px-3 py-2 text-xs border border-navy/10 hover:bg-cream transition-colors"
@@ -167,7 +175,8 @@ export default function SubgroupCards({
                           Move ⇄
                         </Button>
                       </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                   )}
                 </div>
@@ -176,6 +185,7 @@ export default function SubgroupCards({
           )
         })}
       </div>
+      )}
     </div>
   )
 }

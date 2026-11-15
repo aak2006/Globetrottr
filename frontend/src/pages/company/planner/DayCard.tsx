@@ -67,8 +67,8 @@ export default function DayCard({ day, initiallyExpanded = true, onEdit, onRemov
                     </div>
                     <h4 className="text-base font-bold text-navy">{act.name}</h4>
                     <p className="text-xs text-ink/60">
-                      {act.location.name}
-                      {(act.location.latitude == null || act.location.longitude == null) && (
+                      {act.location?.name || 'Location not specified'}
+                      {(act.location?.latitude == null || act.location?.longitude == null) && (
                         <span className="ml-2 text-flame-dark">Location not verified</span>
                       )}
                     </p>

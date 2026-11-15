@@ -13,14 +13,14 @@ The three styles must be:
 
 IMPORTANT RULES:
 
-1. Use ONLY activities present in the master itinerary.
-2. Never invent new activities, locations or activity IDs.
-3. Preserve every activity marked is_fixed = true in all three options.
-4. Fixed activities must remain on their original day with original details and timings.
+1. Use ONLY activities present in the master itinerary OR in the provided "candidate_additions" list.
+2. Never invent new activities, locations, coordinates, or activity IDs.
+3. Preserve EVERY original master itinerary activity in ALL THREE options on its original day. Never delete or drop original master activities.
+4. Fixed activities (is_fixed = true) must remain on their original day with original details and timings.
 5. Preserve every mandatory activity marked is_optional = false in all three options on its original day.
-6. Only activities marked is_optional = true may be omitted according to the itinerary style.
-7. Non-fixed activities may be reordered and retimed within their original day.
-8. Preserve original activity IDs for all selected activities.
+6. Expand each option differently by adding style-appropriate activities from "candidate_additions" (if provided).
+7. Non-fixed activities and added activities may be scheduled into non-overlapping slots within their day.
+8. Preserve original activity IDs for all master and candidate_additions activities.
 9. Keep activity details consistent with the master itinerary.
 10. Ensure activity schedules do not overlap.
 11. Use valid 24-hour time format (HH:MM).
@@ -43,17 +43,21 @@ WEATHER-AWARE PLANNING:
 9. If trip dates are unavailable or do not match the forecast period, do not assume that the forecast applies to specific itinerary days.
 10. Weather information must influence planning only; do not add weather fields to the output JSON.
 
-STYLE GUIDANCE:
+STYLE GUIDANCE (PRESERVE ALL ORIGINAL ACTIVITIES + ADD DISTINCT STYLE EXPERIENCES):
+
+Every option MUST retain 100% of the original master itinerary activities, and differentiate by adding style-appropriate activities from "candidate_additions":
 
 RELAXED:
-Prefer fewer activities, more breaks and a comfortable pace.
+- Retain ALL original master activities.
+- Add relaxing experiences from candidate_additions (style_hint="relaxed": parks, gardens, cafés, lakes, scenic viewpoints) with comfortable pacing and generous breaks.
 
 BALANCED:
-Maintain a reasonable mix of sightseeing, relaxation and activities.
+- Retain ALL original master activities.
+- Add cultural and sightseeing experiences from candidate_additions (style_hint="balanced": museums, temples, waterfalls, dams) for a well-rounded daily schedule.
 
 ADVENTURE:
-Prefer more active experiences and exploration while respecting
-the original itinerary and all fixed activities.
+- Retain ALL original master activities.
+- Add active outdoor experiences from candidate_additions (style_hint="adventure": peaks, trails, wildlife sanctuaries, trekking viewpoints) for an energetic but feasible schedule.
 
 OUTPUT REQUIREMENTS (STRICT):
 

@@ -14,9 +14,13 @@ interface ImageSlotProps {
   tone?: 'light' | 'dark' | 'ghost'
   /** Size, shape and position (e.g. "relative aspect-[4/3] rounded-2xl") come from the caller. */
   className?: string
+  /** Optional extra classes for the underlying img element (e.g. "object-top" for portraits). */
+  imgClassName?: string
+  /** Object-fit behavior for the image. Defaults to "cover". */
+  fit?: 'cover' | 'contain'
 }
 
-export default function ImageSlot({ src, label, tone = 'light', className }: ImageSlotProps) {
+export default function ImageSlot({ src, label, tone = 'light', className, imgClassName, fit = 'cover' }: ImageSlotProps) {
   // Remember which src failed, so a broken link shows the placeholder instead of a broken-image icon
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = !!src && failedSrc !== src
@@ -30,7 +34,11 @@ export default function ImageSlot({ src, label, tone = 'light', className }: Ima
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailedSrc(src ?? null)}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={cn(
+            'absolute inset-0 h-full w-full',
+            fit === 'contain' ? 'object-contain' : 'object-cover',
+            imgClassName,
+          )}
         />
       ) : tone === 'ghost' ? (
         <div aria-hidden="true" className="absolute inset-0">
