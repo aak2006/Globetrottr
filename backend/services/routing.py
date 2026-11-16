@@ -1,9 +1,12 @@
+import copy
 import os
 import sys
 import math
+import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 
 import httpx
 from dotenv import load_dotenv
@@ -18,6 +21,9 @@ from ai.comfort.service import get_comfort_report
 
 
 DEFAULT_OSRM_DEV_URL = "https://router.project-osrm.org"
+_ROUTE_CACHE_LOCK = threading.Lock()
+_ROUTE_CACHE: Dict[Tuple[Any, ...], Tuple[float, Dict[str, Any]]] = {}
+_ROUTE_CACHE_TTL_SECONDS = 1800
 
 
 def get_osrm_config() -> Dict[str, Any]:
@@ -130,6 +136,24 @@ def get_route_between_points(
             destination=destination,
         )
 
+    clean_sensitivity = (sensitivity or "medium").strip().lower()
+    cache_enabled = not os.getenv("PYTEST_CURRENT_TEST")
+    cache_key = (
+        resolved_base_url,
+        resolved_profile,
+        round(float(lat1), 5),
+        round(float(lon1), 5),
+        round(float(lat2), 5),
+        round(float(lon2), 5),
+        clean_sensitivity,
+    )
+    if cache_enabled:
+        now_ts = time.monotonic()
+        with _ROUTE_CACHE_LOCK:
+            cached = _ROUTE_CACHE.get(cache_key)
+            if cached and now_ts < cached[0]:
+                return copy.deepcopy(cached[1])
+
     url = (
         f"{resolved_base_url}/route/v1/{resolved_profile}/"
         f"{float(lon1)},{float(lat1)};{float(lon2)},{float(lat2)}"
@@ -186,7 +210,6 @@ def get_route_between_points(
     ]
 
     comfort = None
-    clean_sensitivity = (sensitivity or "medium").strip().lower()
     if len(geometry) >= 3:
         try:
             comfort = get_comfort_report(geometry, sensitivity=clean_sensitivity)
@@ -216,7 +239,7 @@ def get_route_between_points(
             "geometry": alt_geom,
         })
 
-    return {
+    result = {
         "status": "ok",
         "available": True,
         "reason": None,
@@ -231,6 +254,10 @@ def get_route_between_points(
         "comfort": comfort,
         "routes": parsed_routes,
     }
+    if cache_enabled:
+        with _ROUTE_CACHE_LOCK:
+            _ROUTE_CACHE[cache_key] = (time.monotonic() + _ROUTE_CACHE_TTL_SECONDS, copy.deepcopy(result))
+    return result
 
 
 def get_route_alternatives_between_points(

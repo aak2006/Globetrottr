@@ -771,6 +771,9 @@ export default function MotionSicknessMode() {
                     <Badge variant="outline">
                       Sensitivity: {comfortResult.traveller_sensitivity}
                     </Badge>
+                    <Badge variant="outline">
+                      Seat saved: {preferredSeat}
+                    </Badge>
                     {comfortResult.single_route_only && (
                       <Badge variant="default">Single OSRM route available</Badge>
                     )}

@@ -815,16 +815,18 @@ def generate_options(
 
     except Exception as error:
         db.rollback()
+        print(f"[generate_options] ERROR trip_id={clean_trip_id} type={type(error).__name__}: {error}")
         try:
             from groq import (
                 APIConnectionError,
                 APIStatusError,
                 APITimeoutError,
                 AuthenticationError,
+                BadRequestError,
                 RateLimitError,
             )
         except ImportError:
-            AuthenticationError = RateLimitError = APIConnectionError = APITimeoutError = APIStatusError = ()  # type: ignore
+            AuthenticationError = RateLimitError = BadRequestError = APIConnectionError = APITimeoutError = APIStatusError = ()  # type: ignore
 
         if isinstance(error, AuthenticationError):
             raise HTTPException(
@@ -839,14 +841,29 @@ def generate_options(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="AI itinerary generation exceeded the Groq rate or token limit. Please wait a moment and try again.",
             )
-        if isinstance(error, (APITimeoutError, APIConnectionError, APIStatusError)):
+        if isinstance(error, BadRequestError):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Groq AI request failed ({getattr(error, 'status_code', 400)}): {str(error)}",
+            )
+        if isinstance(error, APITimeoutError):
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail="Groq AI request timed out while generating itineraries. Please try again.",
+            )
+        if isinstance(error, APIConnectionError):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="AI itinerary generation service is temporarily unavailable. Please try again later.",
+                detail=f"Unable to connect to Groq AI service: {str(error)}",
+            )
+        if isinstance(error, APIStatusError):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Groq AI service returned an error ({getattr(error, 'status_code', 502)}): {str(error)}",
             )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Itinerary generation failed due to an unexpected backend error.",
+            detail=f"Itinerary generation failed: {type(error).__name__}: {str(error)}",
         )
 
 

@@ -206,7 +206,7 @@ export const routingService = {
   ): Promise<TripOptionRoutingResponse> {
     return api.get<TripOptionRoutingResponse>(
       `/trips/${encodeURIComponent(tripId)}/options/${encodeURIComponent(optionId)}/routing?sensitivity=${sensitivity}`,
-      30_000,
+      60_000,
     )
   },
 

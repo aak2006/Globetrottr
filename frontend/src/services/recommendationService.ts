@@ -70,16 +70,25 @@ function buildCategoryScores(
   ]
 }
 
+type ComputeRecommendationResult = {
+  trip: TravellerTripDetails
+  result: RecommendationResult | null
+  hasPreferences: boolean
+  hasApprovedOptions: boolean
+  blockedReason?: string
+}
+
+const inFlightRecommendations = new Map<string, Promise<ComputeRecommendationResult>>()
+
 export const recommendationService = {
-  async computeRecommendation(tripId?: string): Promise<{
-    trip: TravellerTripDetails
-    result: RecommendationResult | null
-    hasPreferences: boolean
-    hasApprovedOptions: boolean
-    blockedReason?: string
-  }> {
-    const resolvedTripId = await resolveBackendTripId(tripId)
+  async computeRecommendation(tripId?: string): Promise<ComputeRecommendationResult> {
     const travellerId = getActiveTravellerId()
+    const dedupeKey = `${tripId || 'active'}::${travellerId}`
+    const existing = inFlightRecommendations.get(dedupeKey)
+    if (existing) return existing
+
+    const promise = (async (): Promise<ComputeRecommendationResult> => {
+      const resolvedTripId = await resolveBackendTripId(tripId)
 
     const [trip, allOptions, savedSubmission] = await Promise.all([
       travellerOptionsService.getTripDetails(resolvedTripId),
@@ -111,6 +120,7 @@ export const recommendationService = {
       const response = await api.post<BackendRecommendationResponse>(
         `/trips/${encodeURIComponent(resolvedTripId)}/recommendation`,
         { traveller_id: travellerId },
+        45_000,
       )
 
       const bestOption = toItineraryOptionDetails(response.recommended_option)
@@ -164,6 +174,12 @@ export const recommendationService = {
         }
       }
       throw err
+    } finally {
+      inFlightRecommendations.delete(dedupeKey)
     }
+  })()
+
+    inFlightRecommendations.set(dedupeKey, promise)
+    return promise
   },
 }

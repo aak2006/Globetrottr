@@ -63,6 +63,8 @@ export default function RouteMap() {
   const [map, setMap] = useState<L.Map | null>(null)
   const [activeStopId, setActiveStopId] = useState<string | null>(null)
   const [trip, setTrip] = useState<TravellerTripDetails | null>(null)
+  const [routingErrorReason, setRoutingErrorReason] = useState<string | null>(null)
+  const [routingRetryCount, setRoutingRetryCount] = useState(0)
   const [activeOption, setActiveOption] = useState<ItineraryOptionDetails | null>(null)
   const [optionSourceLabel, setOptionSourceLabel] = useState<string>('')
   const [routingData, setRoutingData] = useState<TripOptionRoutingResponse | null>(null)
@@ -118,6 +120,8 @@ export default function RouteMap() {
         setSelectedDayNumber(firstDay)
 
         try {
+          setRoutingUnavailable(false)
+          setRoutingErrorReason(null)
           const routing = await routingService.getOptionRouting(
             recData.trip.trip_id,
             chosenOption.option_id,
@@ -129,6 +133,7 @@ export default function RouteMap() {
           console.warn('Could not load backend road routing; using itinerary stops:', err)
           setRoutingData(null)
           setRoutingUnavailable(true)
+          setRoutingErrorReason(err instanceof Error ? err.message : 'Routing request failed')
         }
       } catch (err) {
         if (!active) return
@@ -144,7 +149,7 @@ export default function RouteMap() {
     return () => {
       active = false
     }
-  }, [])
+  }, [routingRetryCount])
 
   const availableDays = useMemo(() => {
     const days = Array.isArray(activeOption?.days) ? activeOption.days : []
@@ -302,9 +307,11 @@ export default function RouteMap() {
     } else if (validStops.length === 0) {
       notice = `Day ${selectedDayNumber} stops do not have resolvable coordinates yet.`
     } else if (routingUnavailable) {
-      notice = 'Live OSRM road routing is currently unavailable. Showing direct connections between stops.'
+      notice = `Live OSRM road routing is currently unavailable${routingErrorReason ? ` (${routingErrorReason})` : ''}. Showing direct connections between stops.`
+    } else if (usedFallback && segments.some((s) => !s.isFallback)) {
+      notice = 'Partial OSRM road routing: some legs on this day are using direct fallback connections.'
     } else if (usedFallback && segments.every((s) => s.isFallback)) {
-      notice = 'OSRM road geometry is unavailable for some legs on this day. Showing direct fallback connections.'
+      notice = 'OSRM road geometry is unavailable for this day. Showing direct fallback connections.'
     }
 
     return {
@@ -313,7 +320,7 @@ export default function RouteMap() {
       routeSegments: segments,
       dayNotice: notice,
     }
-  }, [activeOption, routingData, selectedDayNumber, routingUnavailable])
+  }, [activeOption, routingData, selectedDayNumber, routingUnavailable, routingErrorReason])
 
   useEffect(() => {
     if (!map) return
@@ -390,7 +397,18 @@ export default function RouteMap() {
 
       {(loadError || dayNotice) && (
         <AlertBanner variant="warning" title={loadError ? 'Itinerary Notice' : `Day ${selectedDayNumber} Route Notice`}>
-          {loadError ?? dayNotice}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{loadError ?? dayNotice}</span>
+            {!loadError && (routingUnavailable || routeSegments.some((s) => s.isFallback)) && (
+              <button
+                type="button"
+                onClick={() => setRoutingRetryCount((c) => c + 1)}
+                className="rounded-md border border-navy/25 bg-white px-3 py-1 text-xs font-semibold text-navy hover:bg-navy/5 cursor-pointer"
+              >
+                Retry OSRM Routing
+              </button>
+            )}
+          </div>
         </AlertBanner>
       )}
 

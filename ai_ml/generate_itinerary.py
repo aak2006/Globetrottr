@@ -393,6 +393,66 @@ def _fmt_hhmm_mins(mins):
     return f"{mins // 60:02d}:{mins % 60:02d}"
 
 
+_WALKING_LEVEL_MAP = {
+    "easy": "easy",
+    "low": "easy",
+    "relaxed": "easy",
+    "light": "easy",
+    "moderate": "moderate",
+    "medium": "moderate",
+    "balanced": "moderate",
+    "strenuous": "strenuous",
+    "high": "strenuous",
+    "hard": "strenuous",
+    "adventure": "strenuous",
+    "intense": "strenuous",
+}
+
+
+def _normalize_walking_level(raw_walking=None, raw_intensity=None, category=None):
+    for candidate in (raw_walking, raw_intensity):
+        if isinstance(candidate, str):
+            mapped = _WALKING_LEVEL_MAP.get(candidate.strip().lower())
+            if mapped:
+                return mapped
+    if isinstance(category, str):
+        cat = category.strip().lower()
+        if cat == "adventure":
+            return "strenuous"
+        if cat == "relaxation":
+            return "easy"
+    return "moderate"
+
+
+def _normalize_hhmm(raw_time):
+    if raw_time is None:
+        return None
+    if not isinstance(raw_time, str):
+        return None
+    text = raw_time.strip()
+    if not text:
+        return None
+    mins = _parse_hhmm_mins(text)
+    if mins is not None:
+        return _fmt_hhmm_mins(mins)
+    for fmt in ("%I:%M %p", "%I:%M%p"):
+        try:
+            dt = datetime.strptime(text.upper(), fmt)
+            return f"{dt.hour:02d}:{dt.minute:02d}"
+        except ValueError:
+            continue
+    return None
+
+
+def _strip_json_fences(raw_text):
+    text = (raw_text or "").strip()
+    if text.startswith("```"):
+        parts = text.split("\n", 1)
+        text = parts[1] if len(parts) > 1 else ""
+        text = text.rsplit("```", 1)[0].strip()
+    return text
+
+
 def _find_open_slot(day_activities, duration_mins):
     intervals = []
     for a in day_activities:
@@ -493,7 +553,11 @@ def _ensure_distinct_style_options(generated_data, master_itinerary):
                         "category": cand.get("category", "sightseeing"),
                         "is_fixed": False,
                         "is_optional": True,
-                        "walking_level": cand.get("walking_level", "moderate"),
+                        "walking_level": _normalize_walking_level(
+                            cand.get("walking_level"),
+                            cand.get("intensity"),
+                            cand.get("category"),
+                        ),
                         "start_time": start_str,
                         "end_time": end_str,
                     })
@@ -608,6 +672,13 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
                 "name": c.get("name"),
                 "duration_minutes": c.get("duration_minutes", 75),
                 "category": c.get("category", "sightseeing"),
+                "walking_level": _normalize_walking_level(
+                    c.get("walking_level"),
+                    c.get("intensity"),
+                    c.get("category"),
+                ),
+                "is_fixed": False,
+                "is_optional": True,
             }
             for c in (master_itinerary.get("candidate_additions") or [])[:6]
         ],
@@ -628,52 +699,69 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
 
     final_prompt = final_prompt.replace("{{WEATHER_CONTEXT}}", weather_context)
     final_prompt += (
-        "\n\nTOKEN-SAVING RULE: To keep JSON compact, set each activity's \"description\" to \"\" "
-        "and omit \"location\" coordinates; the backend will hydrate exact names, descriptions, "
-        "and locations from the master itinerary by activity_id. Still include all 3 options "
-        "(\"relaxed\", \"balanced\", \"adventure\") across all days."
+        "\n\nTOKEN-SAVING & SCHEMA RULE: To keep JSON compact, set each activity's \"description\" to \"\" "
+        "and omit \"location\" coordinates (the backend hydrates exact descriptions and locations by activity_id). "
+        "HOWEVER, EVERY activity in ALL 3 options (\"relaxed\", \"balanced\", \"adventure\") across ALL days MUST "
+        "explicitly include ALL of these required fields: activity_id, name, description, duration, category, "
+        "is_fixed (boolean), is_optional (boolean), walking_level (\"easy\"|\"moderate\"|\"strenuous\"), "
+        "start_time (\"HH:MM\" or null), and end_time (\"HH:MM\" or null)."
     )
 
-    # Call Groq.
+    # Call Groq (with a single controlled retry if Groq returns malformed/truncated JSON).
 
     print("Sending itinerary request to Groq...")
 
     client = get_groq_client()
+    generated_data = None
+    last_json_error = None
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[{"role": "user", "content": final_prompt}],
-        temperature=0.45,
-        max_completion_tokens=4500,
-        reasoning_effort="low",
-        response_format={"type": "json_object"},
-    )
+    for attempt in range(2):
+        messages = [{"role": "user", "content": final_prompt}]
+        if attempt == 1:
+            messages.append({
+                "role": "user",
+                "content": (
+                    "Your previous response failed JSON validation. Return ONLY a complete, valid JSON object "
+                    "matching the schema for all three options (relaxed, balanced, adventure) with every "
+                    "required activity field present."
+                ),
+            })
+        create_kwargs = {
+            "model": MODEL_NAME,
+            "messages": messages,
+            "temperature": 0.45 if attempt == 0 else 0.2,
+            "max_completion_tokens": 5500 if attempt == 0 else 6500,
+            "reasoning_effort": "low",
+        }
+        if attempt == 0:
+            create_kwargs["response_format"] = {"type": "json_object"}
+        try:
+            response = client.chat.completions.create(**create_kwargs)
+        except Exception as err:
+            # Retry once without strict json_object mode if Groq returned 400 json_validate_failed
+            if attempt == 0 and "json_validate_failed" in str(err).lower():
+                last_json_error = err
+                continue
+            raise
+        result = _strip_json_fences(response.choices[0].message.content)
+        try:
+            generated_data = json.loads(result)
+            break
+        except json.JSONDecodeError as error:
+            last_json_error = error
 
-    result = response.choices[0].message.content.strip()
-
-    # Remove Markdown code fences.
-
-    if result.startswith("```"):
-
-        result = result.split("\n", 1)[1]
-        result = result.rsplit("```", 1)[0].strip()
-
-    # Convert response to JSON.
-
-    try:
-
-        generated_data = json.loads(result)
-
-    except json.JSONDecodeError as error:
-
-        raise ValueError(f"Groq returned invalid JSON: {error}") from error
+    if generated_data is None:
+        raise ValueError(f"Groq returned invalid JSON: {last_json_error}") from last_json_error
 
     # Hydrate exact master & candidate fields by activity_id
     master_lookup = {}
+    master_day_by_id = {}
     for m_day in master_itinerary.get("days", []):
+        dn = m_day.get("day_number")
         for m_act in m_day.get("activities", []):
             if m_act.get("activity_id"):
                 master_lookup[m_act["activity_id"]] = m_act
+                master_day_by_id[m_act["activity_id"]] = dn
 
     candidate_lookup = {
         c.get("activity_id"): c
@@ -687,41 +775,99 @@ def generate_itineraries(master_data=None, weather_context=None, save_output=Fal
     for opt in generated_data.get("options") or []:
         if not isinstance(opt, dict):
             continue
+        seen_in_option = set()
         for g_day in opt.get("days") or []:
             if not isinstance(g_day, dict):
                 continue
+            deduped_activities = []
             for g_act in g_day.get("activities") or []:
                 if not isinstance(g_act, dict):
                     continue
                 aid = g_act.get("activity_id")
-                m_act = master_lookup.get(aid) or candidate_lookup.get(aid)
-                if not m_act:
+                if aid:
+                    # Drop duplicates within the same option or master activities placed on wrong day
+                    if aid in seen_in_option:
+                        continue
+                    if aid in master_day_by_id and g_day.get("day_number") != master_day_by_id[aid]:
+                        continue
+                    seen_in_option.add(aid)
+                deduped_activities.append(g_act)
+            g_day["activities"] = deduped_activities
+            for g_act in g_day["activities"]:
+                if not isinstance(g_act, dict):
                     continue
-                m_loc = m_act.get("location") or {}
-                g_act["name"] = m_act.get("name", g_act.get("name", ""))
-                if not g_act.get("description"):
-                    g_act["description"] = m_act.get("description", "")
-                g_act["location"] = {
-                    "name": m_loc.get("name", ""),
-                    "latitude": m_loc.get("latitude"),
-                    "longitude": m_loc.get("longitude"),
-                }
-                g_act["category"] = m_act.get("category", g_act.get("category", "sightseeing"))
-                if m_act.get("is_fixed"):
-                    g_act["is_fixed"] = True
-                    g_act["is_optional"] = False
-                    g_act["duration"] = m_act.get("duration_minutes", m_act.get("duration", g_act.get("duration", 60)))
-                    g_act["start_time"] = m_act.get("start_time", g_act.get("start_time"))
-                    g_act["end_time"] = m_act.get("end_time", g_act.get("end_time"))
-                    g_act["walking_level"] = {
-                        "low": "easy",
-                        "medium": "moderate",
-                        "high": "strenuous",
-                    }.get(m_act.get("intensity"), g_act.get("walking_level", "moderate"))
-                elif not isinstance(g_act.get("duration"), int) or g_act.get("duration", 0) < 1:
-                    g_act["duration"] = m_act.get("duration_minutes", m_act.get("duration")) or 60
-                if aid in master_lookup and not m_act.get("is_optional", False):
-                    g_act["is_optional"] = False
+                aid = g_act.get("activity_id")
+                m_act = master_lookup.get(aid) or candidate_lookup.get(aid)
+                if m_act:
+                    m_loc = m_act.get("location") or {}
+                    g_act["name"] = m_act.get("name", g_act.get("name", ""))
+                    if not g_act.get("description"):
+                        g_act["description"] = m_act.get("description", "")
+                    g_act["location"] = {
+                        "name": m_loc.get("name", ""),
+                        "latitude": m_loc.get("latitude"),
+                        "longitude": m_loc.get("longitude"),
+                    }
+                    g_act["category"] = m_act.get("category", g_act.get("category", "sightseeing"))
+
+                    is_fixed = bool(m_act.get("is_fixed", False)) if aid in master_lookup else False
+                    g_act["is_fixed"] = is_fixed
+                    if is_fixed:
+                        g_act["is_optional"] = False
+                        g_act["duration"] = m_act.get(
+                            "duration_minutes",
+                            m_act.get("duration", g_act.get("duration", 60)),
+                        ) or 60
+                        g_act["start_time"] = _normalize_hhmm(
+                            m_act.get("start_time", g_act.get("start_time"))
+                        )
+                        g_act["end_time"] = _normalize_hhmm(
+                            m_act.get("end_time", g_act.get("end_time"))
+                        )
+                    else:
+                        if aid in master_lookup and (preserve_all_master or not m_act.get("is_optional", False)):
+                            g_act["is_optional"] = False
+                        elif "is_optional" not in g_act or not isinstance(g_act.get("is_optional"), bool):
+                            g_act["is_optional"] = bool(m_act.get("is_optional", aid in candidate_lookup))
+
+                        if not isinstance(g_act.get("duration"), int) or g_act.get("duration", 0) < 1:
+                            g_act["duration"] = m_act.get("duration_minutes", m_act.get("duration")) or 60
+
+                        start_norm = _normalize_hhmm(g_act.get("start_time")) or _normalize_hhmm(m_act.get("start_time"))
+                        end_norm = _normalize_hhmm(g_act.get("end_time")) or _normalize_hhmm(m_act.get("end_time"))
+                        if start_norm and not end_norm:
+                            start_mins = _parse_hhmm_mins(start_norm)
+                            if start_mins is not None:
+                                end_norm = _fmt_hhmm_mins(min(23 * 60 + 59, start_mins + g_act["duration"]))
+                        g_act["start_time"] = start_norm
+                        g_act["end_time"] = end_norm
+
+                    g_act["walking_level"] = (
+                        _normalize_walking_level(
+                            m_act.get("walking_level"),
+                            m_act.get("intensity"),
+                            g_act.get("category"),
+                        )
+                        if is_fixed
+                        else _normalize_walking_level(
+                            g_act.get("walking_level") or m_act.get("walking_level"),
+                            m_act.get("intensity"),
+                            g_act.get("category"),
+                        )
+                    )
+                else:
+                    # Unknown activity will still be caught by validate_activity_rules,
+                    # but ensure required shape keys exist if schema validation runs first.
+                    g_act.setdefault("description", "")
+                    g_act["is_fixed"] = bool(g_act.get("is_fixed", False))
+                    g_act["is_optional"] = False if g_act["is_fixed"] else bool(g_act.get("is_optional", True))
+                    g_act["walking_level"] = _normalize_walking_level(
+                        g_act.get("walking_level"),
+                        None,
+                        g_act.get("category"),
+                    )
+                    g_act["start_time"] = _normalize_hhmm(g_act.get("start_time"))
+                    g_act["end_time"] = _normalize_hhmm(g_act.get("end_time"))
 
         # Ensure every fixed, mandatory, or (when preserve_all_master) original master activity
         # is present on its original day.

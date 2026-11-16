@@ -41,6 +41,8 @@ export default function RecommendedItinerary() {
 
   // Modal & Loading states
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState<number>(0)
   const [isSavingChoice, setIsSavingChoice] = useState<boolean>(false)
   const [confirmingOption, setConfirmingOption] = useState<ItineraryOptionDetails | null>(null)
   const [notification, setNotification] = useState<{
@@ -55,6 +57,7 @@ export default function RecommendedItinerary() {
 
     async function loadData() {
       setIsLoading(true)
+      setLoadError(null)
       try {
         const [recData, existingSelection] = await Promise.all([
           recommendationService.computeRecommendation(tripId),
@@ -73,7 +76,13 @@ export default function RecommendedItinerary() {
           setInspectedOption(recData.result.bestOption)
         }
       } catch (e) {
+        if (!isMounted) return
         console.error('Failed to compute recommendation:', e)
+        setLoadError(
+          e instanceof Error
+            ? e.message
+            : 'Unable to load your recommended itinerary from the backend.',
+        )
       } finally {
         if (isMounted) setIsLoading(false)
       }
@@ -84,7 +93,7 @@ export default function RecommendedItinerary() {
     return () => {
       isMounted = false
     }
-  }, [tripId])
+  }, [tripId, retryCount])
 
   // Auto-dismiss notification after 6 seconds
   useEffect(() => {
@@ -202,7 +211,23 @@ export default function RecommendedItinerary() {
     )
   }
 
-  // STATE 2: Traveller hasn't taken the preference quiz yet
+  // STATE 2: Load error (e.g. backend timeout or network failure) — preserve any prior data and offer retry
+  if (loadError && !recommendation) {
+    return (
+      <div className="mx-auto max-w-3xl py-6">
+        <AlertBanner variant="warning" title="Unable to Load Recommended Itinerary">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{loadError}</span>
+            <Button size="sm" variant="primary" onClick={() => setRetryCount((c) => c + 1)}>
+              Retry
+            </Button>
+          </div>
+        </AlertBanner>
+      </div>
+    )
+  }
+
+  // STATE 3: Traveller hasn't taken the preference quiz yet
   if (!hasPreferences || !recommendation) {
     return (
       <div className="py-3 sm:py-6">

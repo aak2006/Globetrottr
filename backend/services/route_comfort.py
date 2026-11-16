@@ -1057,9 +1057,21 @@ def analyze_route_comfort(
         "road_surface": surf,
         "motion_sickness": motion_comfort,
         "comfort_report": comfort_report,
-        "comfort_score": report_fields.get("comfort_score"),
-        "risk_level": report_fields["risk_level"],
-        "risk_score": report_fields["risk_score"],
+        "comfort_score": (
+            report_fields.get("comfort_score")
+            if report_fields.get("comfort_score") is not None
+            else recommended_item.get("comfort_score")
+        ),
+        "risk_level": report_fields.get("risk_level") or recommended_item.get("risk_level"),
+        "risk_score": (
+            report_fields.get("risk_score")
+            if report_fields.get("risk_score") is not None
+            else (
+                round(100.0 - float(recommended_item["comfort_score"]), 1)
+                if recommended_item.get("comfort_score") is not None
+                else None
+            )
+        ),
         "route_distance_km": report_fields["route_distance_km"],
         "curvature_summary": report_fields["curvature_summary"],
         "traveller_sensitivity": report_fields["traveller_sensitivity"],
